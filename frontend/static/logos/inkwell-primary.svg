@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 72" fill="none">
+  <!-- InkWell Primary — Ink drop mark + Newsreader wordmark -->
+  <g transform="translate(4, 16)">
+    <path d="M24 14 Q24 8 18 8 Q12 8 12 14 Q12 20 16 26 Q20 32 24 28 Q28 32 32 26 Q36 20 36 14 Q36 8 30 8 Q24 8 24 14 Z" fill="#1B2632"/>
+  </g>
+  <text x="60" y="52" font-family="Newsreader, Georgia, serif" font-size="48" font-weight="400" fill="#1B2632" letter-spacing="-0.02em">InkWell</text>
+</svg>

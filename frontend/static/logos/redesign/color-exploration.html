@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InkWell Color Exploration</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Karla', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #F5EFE8;
+      color: #0F0D0E;
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    h1 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      font-size: 1.125rem;
+      color: #4A4440;
+      margin-bottom: 40px;
+      max-width: 600px;
+    }
+    .palette {
+      background: #FFFFFF;
+      border: 1px solid #DCCBA8;
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 32px;
+      box-shadow: 0 1px 3px rgba(15,13,14,0.08), 0 1px 2px rgba(15,13,14,0.06);
+    }
+    .palette-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #E8DFD4;
+    }
+    .palette-number {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #3D7A6B;
+      color: #F5EFE8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 1.25rem;
+    }
+    .palette-title {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 1.5rem;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    .palette-tagline {
+      font-size: 0.875rem;
+      color: #4A4440;
+      margin-top: 4px;
+    }
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .color-swatch {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #E8DFD4;
+    }
+    .color-preview {
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .color-info {
+      padding: 12px 16px;
+      background: #FAF8F5;
+    }
+    .color-name {
+      font-weight: 500;
+      font-size: 0.875rem;
+      margin-bottom: 4px;
+    }
+    .color-hex {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #7D746D;
+    }
+    .color-usage {
+      font-size: 0.8125rem;
+      color: #4A4440;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #E8DFD4;
+    }
+    .mode-toggle {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .mode-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid #DCCBA8;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 120ms ease;
+    }
+    .mode-btn.active {
+      background: #3D7A6B;
+      color: #F5EFE8;
+      border-color: #3D7A6B;
+    }
+    .mode-btn:hover:not(.active) {
+      background: #F5EFE8;
+    }
+    .palette-description {
+      font-size: 0.9375rem;
+      color: #4A4440;
+      line-height: 1.75;
+    }
+    .palette-description strong { color: #0F0D0E; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .tag {
+      font-size: 0.75rem; font-weight: 500; padding: 4px 12px;
+      border-radius: 9999px; background: #E8DFD4; color: #3D7A6B;
+    }
+    .current-badge {
+      display: inline-block;
+      font-size: 0.625rem; font-weight: 600;
+      padding: 2px 8px; border-radius: 4px;
+      background: #3D7A6B; color: #F5EFE8;
+      margin-left: 8px; text-transform: uppercase;
+    }
+    .swatch-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .swatch-card {
+      background: #FAF8F5;
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid #E8DFD4;
+    }
+    .swatch-card h4 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 1rem;
+      font-weight: 400;
+      margin-bottom: 12px;
+      color: #0F0D0E;
+    }
+    .swatch-preview {
+      height: 120px;
+      border-radius: 8px;
+      border: 1px solid #E8DFD4;
+      margin-bottom: 12px;
+      position: relative;
+    }
+    .swatch-preview::before {
+      content: attr(data-label);
+      position: absolute;
+      bottom: 8px; left: 8px;
+      font-size: 0.625rem; font-weight: 600;
+      padding: 2px 6px; border-radius: 4px;
+      background: rgba(15,13,14,0.7); color: #F5EFE8;
+    }
+    .note {
+      font-size: 0.875rem; color: #7D746D; font-style: italic;
+      margin-top: 40px; text-align: center;
+    }
+    .css-vars {
+      background: #0F0D0E; color: #E8DFD4;
+      padding: 16px; border-radius: 8px;
+      font-family: monospace; font-size: 0.75rem;
+      overflow-x: auto; margin-top: 16px;
+    }
+    .css-vars .var-name { color: #73C9B0; }
+    .css-vars .var-value { color: #F5EFE8; }
+    .css-vars .var-comment { color: #7D746D; }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500;6..72,600;6..72,700&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <h1>InkWell Color Exploration</h1>
+    <p class="subtitle">Current palette + 5 alternative directions. Toggle light/dark mode to see both. Click a palette to select it for refinement.</p>
+
+    <!-- Palette 0: Current -->
+    <div class="palette" id="palette-0" data-selected="true">
+      <div class="palette-header">
+        <div class="palette-number">0</div>
+        <div>
+          <div class="palette-title">Current Brand Palette <span class="current-badge">active</span></div>
+          <div class="palette-tagline">Verdigris accent, warm paper/ink neutrals — literary, calm, grounded</div>
+        </div>
+      </div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="light">Light Mode</button>
+        <button class="mode-btn" data-mode="dark">Dark Mode</button>
+      </div>
+      <div class="color-grid" id="colors-0-light">
+        <!-- Light mode colors -->
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#0F0D0E;"></div>
+          <div class="color-info">
+            <div class="color-name">Ink</div>
+            <div class="color-hex">#0F0D0E</div>
+            <div class="color-usage">Primary text, dark backgrounds</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#1A1618;"></div>
+          <div class="color-info">
+            <div class="color-name">Ink Soft</div>
+            <div class="color-hex">#1A1618</div>
+            <div class="color-usage">Elevated dark surfaces</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#F5EFE8;"></div>
+          <div class="color-info">
+            <div class="color-name">Paper</div>
+            <div class="color-hex">#F5EFE8</div>
+            <div class="color-usage">Page background (light)</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#E8DFD4;"></div>
+          <div class="color-info">
+            <div class="color-name">Paper Dark</div>
+            <div class="color-hex">#E8DFD4</div>
+            <div class="color-usage">Elevated light surfaces</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#DCCBA8;"></div>
+          <div class="color-info">
+            <div class="color-name">Parchment</div>
+            <div class="color-hex">#DCCBA8</div>
+            <div class="color-usage">Subtle accents, scrollbars</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#4A4440;"></div>
+          <div class="color-info">
+            <div class="color-name">Graphite</div>
+            <div class="color-hex">#4A4440</div>
+            <div class="color-usage">Secondary text (light)</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#3D7A6B;"></div>
+          <div class="color-info">
+            <div class="color-name">Verdigris</div>
+            <div class="color-hex">#3D7A6B</div>
+            <div class="color-usage">Primary accent — CTAs, links</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#C49A6C;"></div>
+          <div class="color-info">
+            <div class="color-name">Sepia</div>
+            <div class="color-hex">#C49A6C</div>
+            <div class="color-usage">Warm accent — secondary actions</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#A63D2D;"></div>
+          <div class="color-info">
+            <div class="color-name">Blood Ink</div>
+            <div class="color-hex">#A63D2D</div>
+            <div class="color-usage">Crisis, destructive actions</div>
+          </div>
+        </div>
+      </div>
+      <div class="color-grid" id="colors-0-dark" style="display:none;">
+        <!-- Dark mode colors -->
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#F5EFE8;"></div>
+          <div class="color-info">
+            <div class="color-name">Paper (text)</div>
+            <div class="color-hex">#F5EFE8</div>
+            <div class="color-usage">Primary text (dark)</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#0F0D0E;"></div>
+          <div class="color-info">
+            <div class="color-name">Ink</div>
+            <div class="color-hex">#0F0D0E</div>
+            <div class="color-usage">Page background (dark)</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#1A1618;"></div>
+          <div class="color-info">
+            <div class="color-name">Ink Soft</div>
+            <div class="color-hex">#1A1618</div>
+            <div class="color-usage">Elevated surfaces (dark)</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#7D746D;"></div>
+          <div class="color-info">
+            <div class="color-name">Graphite Light</div>
+            <div class="color-hex">#7D746D</div>
+            <div class="color-usage">Secondary text (dark)</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#73C9B0;"></div>
+          <div class="color-info">
+            <div class="color-name">Verdigris Bright</div>
+            <div class="color-hex">#73C9B0</div>
+            <div class="color-usage">Primary accent (dark)</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#E8B88A;"></div>
+          <div class="color-info">
+            <div class="color-name">Sepia Bright</div>
+            <div class="color-hex">#E8B88A</div>
+            <div class="color-usage">Warm accent (dark)</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#D06050;"></div>
+          <div class="color-info">
+            <div class="color-name">Blood Ink Bright</div>
+            <div class="color-hex">#D06050</div>
+            <div class="color-usage">Crisis actions (dark)</div>
+          </div>
+        </div>
+      </div>
+      <p class="palette-description"><strong>Current semantic mapping:</strong> Light uses Paper bg + Ink text + Verdigris accent. Dark uses Ink bg + Paper text + Verdigris Bright accent. Warm Sepia for secondary actions, Blood Ink for crisis/destructive.</p>
+      <div class="tags">
+        <span class="tag">Literary</span>
+        <span class="tag">Warm</span>
+        <span class="tag">Grounded</span>
+        <span class="tag">Accessible</span>
+      </div>
+      <div class="css-vars" id="css-0">
+        <span class="var-comment">/* Light mode (default) */</span><br>
+        <span class="var-name">--bg-page</span>: <span class="var-value">var(--paper)</span>;<br>
+        <span class="var-name">--bg-page-elevated</span>: <span class="var-value">var(--paper-dark)</span>;<br>
+        <span class="var-name">--text-primary</span>: <span class="var-value">var(--ink)</span>;<br>
+        <span class="var-name">--text-secondary</span>: <span class="var-value">var(--graphite)</span>;<br>
+        <span class="var-name">--accent-primary</span>: <span class="var-value">var(--verdigris)</span>;<br>
+        <span class="var-name">--accent-warm</span>: <span class="var-value">var(--sepia)</span>;<br>
+        <span class="var-name">--accent-crisis</span>: <span class="var-value">var(--blood-ink)</span>;<br><br>
+        <span class="var-comment">/* Dark mode */</span><br>
+        <span class="var-name">--bg-page</span>: <span class="var-value">var(--ink)</span>;<br>
+        <span class="var-name">--bg-page-elevated</span>: <span class="var-value">var(--ink-soft)</span>;<br>
+        <span class="var-name">--text-primary</span>: <span class="var-value">var(--paper)</span>;<br>
+        <span class="var-name">--text-secondary</span>: <span class="var-value">var(--graphite-light)</span>;<br>
+        <span class="var-name">--accent-primary</span>: <span class="var-value">var(--verdigris-bright)</span>;<br>
+        <span class="var-name">--accent-warm</span>: <span class="var-value">var(--sepia-bright)</span>;<br>
+        <span class="var-name">--accent-crisis</span>: <span class="var-value">var(--blood-ink-bright)</span>;
+      </div>
+    </div>
+
+    <!-- Palette 1: Deeper Verdigris -->
+    <div class="palette" id="palette-1">
+      <div class="palette-header">
+        <div class="palette-number">1</div>
+        <div>
+          <div class="palette-title">Deeper Verdigris</div>
+          <div class="palette-tagline">Richer, more saturated teal — stronger presence, better contrast</div>
+        </div>
+      </div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="light">Light Mode</button>
+        <button class="mode-btn" data-mode="dark">Dark Mode</button>
+      </div>
+      <div class="color-grid" id="colors-1-light">
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#0D0B0C;"></div>
+          <div class="color-info"><div class="color-name">Ink</div><div class="color-hex">#0D0B0C</div><div class="color-usage">Primary text</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#F4EEE6;"></div>
+          <div class="color-info"><div class="color-name">Paper</div><div class="color-hex">#F4EEE6</div><div class="color-usage">Page background</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#E6DCC8;"></div>
+          <div class="color-info"><div class="color-name">Paper Dark</div><div class="color-hex">#E6DCC8</div><div class="color-usage">Elevated surfaces</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#D4C194;"></div>
+          <div class="color-info"><div class="color-name">Parchment</div><div class="color-hex">#D4C194</div><div class="color-usage">Subtle accents</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#44403C;"></div>
+          <div class="color-info"><div class="color-name">Graphite</div><div class="color-hex">#44403C</div><div class="color-usage">Secondary text</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#2D6B5B;"></div>
+          <div class="color-info"><div class="color-name">Verdigris Deep</div><div class="color-hex">#2D6B5B</div><div class="color-usage">Primary accent (light)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#5CC9A8;"></div>
+          <div class="color-info"><div class="color-name">Verdigris Bright</div><div class="color-hex">#5CC9A8</div><div class="color-usage">Primary accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#B8865C;"></div>
+          <div class="color-info"><div class="color-name">Sepia</div><div class="color-hex">#B8865C</div><div class="color-usage">Warm accent</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#9C3628;"></div>
+          <div class="color-info"><div class="color-name">Blood Ink</div><div class="color-hex">#9C3628</div><div class="color-usage">Destructive actions</div></div>
+        </div>
+      </div>
+      <div class="color-grid" id="colors-1-dark" style="display:none;">
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#F4EEE6;"></div>
+          <div class="color-info"><div class="color-name">Paper (text)</div><div class="color-hex">#F4EEE6</div><div class="color-usage">Primary text (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#0D0B0C;"></div>
+          <div class="color-info"><div class="color-name">Ink</div><div class="color-hex">#0D0B0C</div><div class="color-usage">Page background (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#181618;"></div>
+          <div class="color-info"><div class="color-name">Ink Soft</div><div class="color-hex">#181618</div><div class="color-usage">Elevated (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#8A847D;"></div>
+          <div class="color-info"><div class="color-name">Graphite Light</div><div class="color-hex">#8A847D</div><div class="color-usage">Secondary text (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#5CC9A8;"></div>
+          <div class="color-info"><div class="color-name">Verdigris Bright</div><div class="color-hex">#5CC9A8</div><div class="color-usage">Accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#D4A574;"></div>
+          <div class="color-info"><div class="color-name">Sepia Bright</div><div class="color-hex">#D4A574</div><div class="color-usage">Warm accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#C85C4C;"></div>
+          <div class="color-info"><div class="color-name">Blood Ink Bright</div><div class="color-hex">#C85C4C</div><div class="color-usage">Crisis (dark)</div></div>
+        </div>
+      </div>
+      <p class="palette-description"><strong>Direction:</strong> Deepens the verdigris from <code>#3D7A6B</code> → <code>#2D6B5B</code> for stronger contrast on light backgrounds (WCAG AAA for large text). Dark mode brightens to <code>#5CC9A8</code> for pop. Paper warms slightly. More authoritative, less muted.</p>
+      <div class="tags"><span class="tag">Stronger Contrast</span><span class="tag">Authoritative</span><span class="tag">WCAG AAA</span></div>
+    </div>
+
+    <!-- Palette 2: Cool Slate -->
+    <div class="palette" id="palette-2">
+      <div class="palette-header">
+        <div class="palette-number">2</div>
+        <div>
+          <div class="palette-title">Cool Slate & Teal</div>
+          <div class="palette-tagline">Bluer undertones — modern, calm, tech-adjacent but warm</div>
+        </div>
+      </div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="light">Light Mode</button>
+        <button class="mode-btn" data-mode="dark">Dark Mode</button>
+      </div>
+      <div class="color-grid" id="colors-2-light">
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#0C1215;"></div>
+          <div class="color-info"><div class="color-name">Ink</div><div class="color-hex">#0C1215</div><div class="color-usage">Primary text</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#F0F4F5;"></div>
+          <div class="color-info"><div class="color-name">Paper</div><div class="color-hex">#F0F4F5</div><div class="color-usage">Page background</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#DCE4E8;"></div>
+          <div class="color-info"><div class="color-name">Paper Dark</div><div class="color-hex">#DCE4E8</div><div class="color-usage">Elevated surfaces</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#B8C8CC;"></div>
+          <div class="color-info"><div class="color-name">Parchment</div><div class="color-hex">#B8C8CC</div><div class="color-usage">Subtle accents</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#4A5A60;"></div>
+          <div class="color-info"><div class="color-name">Graphite</div><div class="color-hex">#4A5A60</div><div class="color-usage">Secondary text</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#1A7A70;"></div>
+          <div class="color-info"><div class="color-name">Teal Slate</div><div class="color-hex">#1A7A70</div><div class="color-usage">Primary accent (light)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#4FD1C5;"></div>
+          <div class="color-info"><div class="color-name">Teal Bright</div><div class="color-hex">#4FD1C5</div><div class="color-usage">Primary accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#B8865C;"></div>
+          <div class="color-info"><div class="color-name">Sepia</div><div class="color-hex">#B8865C</div><div class="color-usage">Warm accent</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#9C3628;"></div>
+          <div class="color-info"><div class="color-name">Blood Ink</div><div class="color-hex">#9C3628</div><div class="color-usage">Destructive actions</div></div>
+        </div>
+      </div>
+      <div class="color-grid" id="colors-2-dark" style="display:none;">
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#F0F4F5;"></div>
+          <div class="color-info"><div class="color-name">Paper (text)</div><div class="color-hex">#F0F4F5</div><div class="color-usage">Primary text (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#0C1215;"></div>
+          <div class="color-info"><div class="color-name">Ink</div><div class="color-hex">#0C1215</div><div class="color-usage">Page background (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#141A1E;"></div>
+          <div class="color-info"><div class="color-name">Ink Soft</div><div class="color-hex">#141A1E</div><div class="color-usage">Elevated (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#8A9AA0;"></div>
+          <div class="color-info"><div class="color-name">Graphite Light</div><div class="color-hex">#8A9AA0</div><div class="color-usage">Secondary text (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#4FD1C5;"></div>
+          <div class="color-info"><div class="color-name">Teal Bright</div><div class="color-hex">#4FD1C5</div><div class="color-usage">Accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#D4A574;"></div>
+          <div class="color-info"><div class="color-name">Sepia Bright</div><div class="color-hex">#D4A574</div><div class="color-usage">Warm accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#C85C4C;"></div>
+          <div class="color-info"><div class="color-name">Blood Ink Bright</div><div class="color-hex">#C85C4C</div><div class="color-usage">Crisis (dark)</div></div>
+        </div>
+      </div>
+      <p class="palette-description"><strong>Direction:</strong> Shifts neutrals toward cool slate blue-greys. Accent becomes a deeper teal (<code>#1A7A70</code>) with brighter cyan-teal (<code>#4FD1C5</code>) for dark. Feels more modern, calm, "app-like" — closer to Linear/Notion aesthetic while retaining warmth via Sepia.</p>
+      <div class="tags"><span class="tag">Modern</span><span class="tag">Calm</span><span class="tag">Tech-adjacent</span><span class="tag">Cool Neutrals</span></div>
+    </div>
+
+    <!-- Palette 3: Warm Sepia-Led -->
+    <div class="palette" id="palette-3">
+      <div class="palette-header">
+        <div class="palette-number">3</div>
+        <div>
+          <div class="palette-title">Warm Sepia-Led</div>
+          <div class="palette-tagline">Sepia as primary accent — paper/ink/inkwell warmth, vintage journal feel</div>
+        </div>
+      </div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="light">Light Mode</button>
+        <button class="mode-btn" data-mode="dark">Dark Mode</button>
+      </div>
+      <div class="color-grid" id="colors-3-light">
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#1A1618;"></div>
+          <div class="color-info"><div class="color-name">Ink</div><div class="color-hex">#1A1618</div><div class="color-usage">Primary text</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#FAF6F0;"></div>
+          <div class="color-info"><div class="color-name">Paper</div><div class="color-hex">#FAF6F0</div><div class="color-usage">Page background</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#F0E8DC;"></div>
+          <div class="color-info"><div class="color-name">Paper Dark</div><div class="color-hex">#F0E8DC</div><div class="color-usage">Elevated surfaces</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#E8DCC8;"></div>
+          <div class="color-info"><div class="color-name">Parchment</div><div class="color-hex">#E8DCC8</div><div class="color-usage">Subtle accents</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#5A4F48;"></div>
+          <div class="color-info"><div class="color-name">Graphite</div><div class="color-hex">#5A4F48</div><div class="color-usage">Secondary text</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#B87A4A;"></div>
+          <div class="color-info"><div class="color-name">Sepia Primary</div><div class="color-hex">#B87A4A</div><div class="color-usage">Primary accent (light)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#D4A574;"></div>
+          <div class="color-info"><div class="color-name">Sepia Bright</div><div class="color-hex">#D4A574</div><div class="color-usage">Primary accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#3D7A6B;"></div>
+          <div class="color-info"><div class="color-name">Verdigris</div><div class="color-hex">#3D7A6B</div><div class="color-usage">Secondary accent</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#9C3628;"></div>
+          <div class="color-info"><div class="color-name">Blood Ink</div><div class="color-hex">#9C3628</div><div class="color-usage">Destructive actions</div></div>
+        </div>
+      </div>
+      <div class="color-grid" id="colors-3-dark" style="display:none;">
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#FAF6F0;"></div>
+          <div class="color-info"><div class="color-name">Paper (text)</div><div class="color-hex">#FAF6F0</div><div class="color-usage">Primary text (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#1A1618;"></div>
+          <div class="color-info"><div class="color-name">Ink</div><div class="color-hex">#1A1618</div><div class="color-usage">Page background (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#2A2420;"></div>
+          <div class="color-info"><div class="color-name">Ink Soft</div><div class="color-hex">#2A2420</div><div class="color-usage">Elevated (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#9A8F88;"></div>
+          <div class="color-info"><div class="color-name">Graphite Light</div><div class="color-hex">#9A8F88</div><div class="color-usage">Secondary text (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#D4A574;"></div>
+          <div class="color-info"><div class="color-name">Sepia Bright</div><div class="color-hex">#D4A574</div><div class="color-usage">Primary accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#73C9B0;"></div>
+          <div class="color-info"><div class="color-name">Verdigris Bright</div><div class="color-hex">#73C9B0</div><div class="color-usage">Secondary accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#C85C4C;"></div>
+          <div class="color-info"><div class="color-name">Blood Ink Bright</div><div class="color-hex">#C85C4C</div><div class="color-usage">Crisis (dark)</div></div>
+        </div>
+      </div>
+      <p class="palette-description"><strong>Direction:</strong> Flips the hierarchy — Sepia (<code>#B87A4A</code>) becomes the primary brand accent, Verdigris becomes secondary. Warmer paper (<code>#FAF6F0</code>), darker ink. Feels like an aged leather journal, fountain ink, warm lamp light. Maximum "writerly" atmosphere.</p>
+      <div class="tags"><span class="tag">Vintage</span><span class="tag">Warm</span><span class="tag">Journal-like</span><span class="tag">Atmospheric</span></div>
+    </div>
+
+    <!-- Palette 4: High Contrast Mono -->
+    <div class="palette" id="palette-4">
+      <div class="palette-header">
+        <div class="palette-number">4</div>
+        <div>
+          <div class="palette-title">High Contrast Mono + Accent</div>
+          <div class="palette-tagline">Near-black/near-white neutrals — maximum clarity, single vivid accent</div>
+        </div>
+      </div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="light">Light Mode</button>
+        <button class="mode-btn" data-mode="dark">Dark Mode</button>
+      </div>
+      <div class="color-grid" id="colors-4-light">
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#0A0A0A;"></div>
+          <div class="color-info"><div class="color-name">Ink</div><div class="color-hex">#0A0A0A</div><div class="color-usage">Primary text</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#FAFAFA;"></div>
+          <div class="color-info"><div class="color-name">Paper</div><div class="color-hex">#FAFAFA</div><div class="color-usage">Page background</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#F0F0F0;"></div>
+          <div class="color-info"><div class="color-name">Paper Dark</div><div class="color-hex">#F0F0F0</div><div class="color-usage">Elevated surfaces</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#E0E0E0;"></div>
+          <div class="color-info"><div class="color-name">Parchment</div><div class="color-hex">#E0E0E0</div><div class="color-usage">Subtle accents</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#525252;"></div>
+          <div class="color-info"><div class="color-name">Graphite</div><div class="color-hex">#525252</div><div class="color-usage">Secondary text</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#0D9488;"></div>
+          <div class="color-info"><div class="color-name">Teal Accent</div><div class="color-hex">#0D9488</div><div class="color-usage">Primary accent (light)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#14B8A6;"></div>
+          <div class="color-info"><div class="color-name">Teal Bright</div><div class="color-hex">#14B8A6</div><div class="color-usage">Primary accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#D97706;"></div>
+          <div class="color-info"><div class="color-name">Amber</div><div class="color-hex">#D97706</div><div class="color-usage">Warm accent</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#DC2626;"></div>
+          <div class="color-info"><div class="color-name">Red</div><div class="color-hex">#DC2626</div><div class="color-usage">Destructive actions</div></div>
+        </div>
+      </div>
+      <div class="color-grid" id="colors-4-dark" style="display:none;">
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#FAFAFA;"></div>
+          <div class="color-info"><div class="color-name">Paper (text)</div><div class="color-hex">#FAFAFA</div><div class="color-usage">Primary text (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#0A0A0A;"></div>
+          <div class="color-info"><div class="color-name">Ink</div><div class="color-hex">#0A0A0A</div><div class="color-usage">Page background (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#1A1A1A;"></div>
+          <div class="color-info"><div class="color-name">Ink Soft</div><div class="color-hex">#1A1A1A</div><div class="color-usage">Elevated (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#A3A3A3;"></div>
+          <div class="color-info"><div class="color-name">Graphite Light</div><div class="color-hex">#A3A3A3</div><div class="color-usage">Secondary text (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#14B8A6;"></div>
+          <div class="color-info"><div class="color-name">Teal Bright</div><div class="color-hex">#14B8A6</div><div class="color-usage">Accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#FBBF24;"></div>
+          <div class="color-info"><div class="color-name">Amber Bright</div><div class="color-hex">#FBBF24</div><div class="color-usage">Warm accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#EF4444;"></div>
+          <div class="color-info"><div class="color-name">Red Bright</div><div class="color-hex">#EF4444</div><div class="color-usage">Crisis (dark)</div></div>
+        </div>
+      </div>
+      <p class="palette-description"><strong>Direction:</strong> Strips warmth from neutrals — true black (<code>#0A0A0A</code>) / white (<code>#FAFAFA</code>). Single vivid teal accent (<code>#0D9488</code>/<code>#14B8A6</code>), amber for warm, standard red for crisis. Maximum readability, minimal aesthetic, feels sharp and intentional. Close to Linear, Vercel, GitHub.</p>
+      <div class="tags"><span class="tag">Maximum Contrast</span><span class="tag">Minimal</span><span class="tag">Sharp</span><span class="tag">Accessible</span></div>
+    </div>
+
+    <!-- Palette 5: Dark Academia -->
+    <div class="palette" id="palette-5">
+      <div class="palette-header">
+        <div class="palette-number">5</div>
+        <div>
+          <div class="palette-title">Dark Academia</div>
+          <div class="palette-tagline">Moody, scholarly — deep browns, aged gold, cream paper. Intellectual atmosphere.</div>
+        </div>
+      </div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="light">Light Mode</button>
+        <button class="mode-btn" data-mode="dark">Dark Mode</button>
+      </div>
+      <div class="color-grid" id="colors-5-light">
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#1C1A16;"></div>
+          <div class="color-info"><div class="color-name">Ink</div><div class="color-hex">#1C1A16</div><div class="color-usage">Primary text</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#F5F0E6;"></div>
+          <div class="color-info"><div class="color-name">Cream Paper</div><div class="color-hex">#F5F0E6</div><div class="color-usage">Page background</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#E8E0D0;"></div>
+          <div class="color-info"><div class="color-name">Paper Dark</div><div class="color-hex">#E8E0D0</div><div class="color-usage">Elevated surfaces</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#D4C8B0;"></div>
+          <div class="color-info"><div class="color-name">Parchment</div><div class="color-hex">#D4C8B0</div><div class="color-usage">Subtle accents</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#594636;"></div>
+          <div class="color-info"><div class="color-name">Graphite</div><div class="color-hex">#594636</div><div class="color-usage">Secondary text</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#4B3E15;"></div>
+          <div class="color-info"><div class="color-name">Aged Gold</div><div class="color-hex">#4B3E15</div><div class="color-usage">Primary accent (light)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#DEB887;"></div>
+          <div class="color-info"><div class="color-name">Gold Bright</div><div class="color-hex">#DEB887</div><div class="color-usage">Primary accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#3D7A6B;"></div>
+          <div class="color-info"><div class="color-name">Verdigris</div><div class="color-hex">#3D7A6B</div><div class="color-usage">Secondary accent</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#8B2E2E;"></div>
+          <div class="color-info"><div class="color-name">Oxblood</div><div class="color-hex">#8B2E2E</div><div class="color-usage">Destructive actions</div></div>
+        </div>
+      </div>
+      <div class="color-grid" id="colors-5-dark" style="display:none;">
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#F5F0E6;"></div>
+          <div class="color-info"><div class="color-name">Cream (text)</div><div class="color-hex">#F5F0E6</div><div class="color-usage">Primary text (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#1C1A16;"></div>
+          <div class="color-info"><div class="color-name">Ink</div><div class="color-hex">#1C1A16</div><div class="color-usage">Page background (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#2A2620;"></div>
+          <div class="color-info"><div class="color-name">Ink Soft</div><div class="color-hex">#2A2620</div><div class="color-usage">Elevated (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#A08F7A;"></div>
+          <div class="color-info"><div class="color-name">Graphite Light</div><div class="color-hex">#A08F7A</div><div class="color-usage">Secondary text (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#DEB887;"></div>
+          <div class="color-info"><div class="color-name">Gold Bright</div><div class="color-hex">#DEB887</div><div class="color-usage">Primary accent (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#73C9B0;"></div>
+          <div class="color-info"><div class="color-name">Verdigris Bright</div><div class="color-hex">#73C9B0</div><div class="color-usage">Secondary (dark)</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-preview" style="background:#B04E4E;"></div>
+          <div class="color-info"><div class="color-name">Oxblood Bright</div><div class="color-hex">#B04E4E</div><div class="color-usage">Crisis (dark)</div></div>
+        </div>
+      </div>
+      <p class="palette-description"><strong>Direction:</strong> Scholarly, moody aesthetic. Cream paper (<code>#F5F0E6</code>), deep brown-black ink (<code>#1C1A16</code>), aged gold accent (<code>#4B3E15</code>/<code>#DEB887</code>), oxblood for crisis. Verdigris remains as secondary. Feels like a rare book library, leather-bound journals, fountain pens. Strong personality.</p>
+      <div class="tags"><span class="tag">Scholarly</span><span class="tag">Moody</span><span class="tag">Distinctive</span><span class="tag">Literary</span></div>
+    </div>
+
+    <p class="note">
+      All palettes maintain semantic color roles (bg, text, accent, warm, crisis) for easy implementation.
+      Light/dark mode mappings are shown. CSS custom properties can be generated for any selection.
+      <br><br>
+      <strong>Next:</strong> Pick a palette number (0-5) or mix elements → I'll generate the final CSS variables + Tailwind config + update brand guidelines.
+    </p>
+  </div>
+
+  <script>
+    // Mode toggle functionality
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const palette = this.closest('.palette');
+        const mode = this.dataset.mode;
+        palette.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        palette.querySelectorAll('.color-grid').forEach(grid => {
+          grid.style.display = grid.id.endsWith('-' + mode) ? 'grid' : 'none';
+        });
+      });
+    });
+
+    // Palette selection
+    document.querySelectorAll('.palette').forEach(palette => {
+      palette.addEventListener('click', function(e) {
+        if (e.target.closest('.mode-btn')) return;
+        document.querySelectorAll('.palette').forEach(p => p.dataset.selected = 'false');
+        this.dataset.selected = 'true';
+      });
+    });
+  </script>
+</body>
+</html>

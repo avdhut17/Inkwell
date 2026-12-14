@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 72" fill="none">
+  <!-- Concept 5 Dark: Minimalist Continuous Line -->
+  <g transform="translate(4, 18)">
+    <path d="M6 30 V6 C6 3.5 7.5 1.5 9 1.5 H21 C23.5 1.5 25 3.5 25 6 V30 C25 32.5 23.5 34.5 21 34.5 H9 C6.5 34.5 5 32.5 5 30" stroke="#73C9B0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M15 30 V18" stroke="#73C9B0" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="15" cy="18" r="2" fill="#73C9B0"/>
+    <path d="M15 30 Q15 33 18 35 Q15 33 12 35 Q15 33 15 30" fill="#73C9B0" opacity="0.35"/>
+  </g>
+
+  <text x="54" y="48" font-family="Newsreader, Georgia, serif" font-size="38" font-weight="300" fill="#F5EFE8" letter-spacing="-0.01em">InkWell</text>
+  <text x="54" y="56" font-family="Karla, sans-serif" font-size="11" font-weight="500" fill="#73C9B0" letter-spacing="0.18em" text-transform="uppercase">Private Journal</text>
+</svg>

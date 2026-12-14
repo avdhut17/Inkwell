@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 72" fill="none">
+  <!-- Concept 7 Dark: Geometric Modern -->
+  <g transform="translate(4, 18)">
+    <rect x="6" y="6" width="24" height="18" rx="1" fill="#73C9B0"/>
+    <path d="M18 24 L8 34 L28 34 Z" fill="#73C9B0"/>
+    <circle cx="18" cy="15" r="4" fill="#0F0D0E"/>
+    <path d="M18 34 L15 37 L18 40 L21 37 Z" fill="#73C9B0" opacity="0.35"/>
+    <rect x="16" y="36" width="4" height="4" rx="1" fill="#73C9B0"/>
+  </g>
+
+  <text x="54" y="48" font-family="Newsreader, Georgia, serif" font-size="38" font-weight="500" fill="#F5EFE8" letter-spacing="-0.02em">InkWell</text>
+  <text x="54" y="56" font-family="Karla, sans-serif" font-size="11" font-weight="600" fill="#73C9B0" letter-spacing="0.2em" text-transform="uppercase">Private Journal</text>
+</svg>

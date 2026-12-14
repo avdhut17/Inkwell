@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 72" fill="none">
+  <!-- Concept 3: Typographic Wordmark - Custom lettering with ink metaphor in letterforms -->
+  <!-- No separate symbol - the wordmark IS the logo -->
+  <!-- "InkWell" with custom ink-trap details and subtle ink drop in 'W' -->
+  <g transform="translate(0, 8)">
+    <!-- Custom "InkWell" wordmark -->
+    <!-- I -->
+    <path d="M10 8h10v36h-10z" fill="#0F0D0E"/>
+    <!-- n - with ink trap at joint -->
+    <path d="M30 44h-10v-26h10c5.5 0 10 4.5 10 10s-4.5 10-10 10h-10v-10h10c2.75 0 5-2.25 5-5s-2.25-5-5-5z" fill="#0F0D0E"/>
+    <!-- k - with ink trap -->
+    <path d="M60 8h-10v36h10v-10h-15l15-16v-10z" fill="#0F0D0E"/>
+    <!-- W - with ink drop in center counter -->
+    <path d="M80 8h-10l-9 18 9 18h10l9-18-9-18z" fill="#0F0D0E"/>
+    <!-- Ink drop in W counter -->
+    <ellipse cx="85" cy="28" rx="2.5" ry="3.5" fill="#3D7A6B"/>
+    <!-- e - with ink trap -->
+    <path d="M110 28c0-5.5 4.5-10 10-10h10v10h-10c-2.75 0-5 2.25-5 5s2.25 5 5 5h10v10h-10c-5.5 0-10-4.5-10-10z" fill="#0F0D0E"/>
+    <!-- l - tall with subtle ink trap at top -->
+    <path d="M140 8h-10v36h10v-10h-5v10h5z" fill="#0F0D0E"/>
+    <!-- l -->
+    <path d="M160 8h-10v36h10v-10h-5v10h5z" fill="#0F0D0E"/>
+  </g>
+
+  <!-- Tagline -->
+  <text x="0" y="62" font-family="Karla, sans-serif" font-size="11" font-weight="500" fill="#3D7A6B" letter-spacing="0.18em" text-transform="uppercase">Private Journal</text>
+</svg>

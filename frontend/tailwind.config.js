@@ -1,0 +1,125 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: [
+    './src/**/*.{html,js,svelte,ts}',
+  ],
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        /* MP072 palette — primitives */
+        palladian: '#EEE9DF',
+        oatmeal: '#C9C1B1',
+        'blue-fantastic': '#2C3B4D',
+        'burning-flame': '#FFB162',
+        'truffle-trouble': '#A35139',
+        abyssal: '#1B2632',
+        /* Derived tones (contrast-safe text variants) */
+        'oatmeal-dim': '#AFAA9E',
+        'blue-dim': '#43505F',
+        'flame-dim': '#E89A6B',
+        'truffle-light': '#D8A08A',
+        'truffle-deep': '#754237',
+        /* Semantic aliases — read the CSS variable, so they follow the theme */
+        page: 'var(--bg-page)',
+        elevated: 'var(--bg-page-elevated)',
+        surface: 'var(--bg-surface)',
+        primary: 'var(--text-primary)',
+        secondary: 'var(--text-secondary)',
+        muted: 'var(--text-muted)',
+        accent: 'var(--accent-primary)',
+        warm: 'var(--accent-warm)',
+        crisis: 'var(--accent-crisis)',
+        /* Legacy names kept so older markup keeps working */
+        ink: '#1B2632',
+        'ink-soft': '#2C3B4D',
+        paper: '#EEE9DF',
+        'paper-dark': '#C9C1B1',
+        parchment: '#C9C1B1',
+        graphite: '#2C3B4D',
+        'graphite-light': '#43505F',
+        verdigris: '#FFB162',
+        'verdigris-bright': '#FFB162',
+        'verdigris-dim': '#A35139',
+        sepia: '#A35139',
+        'sepia-bright': '#E89A6B',
+        'blood-ink': '#A35139',
+      },
+      fontFamily: {
+        display: ['Newsreader', 'Georgia', 'serif'],
+        ui: ['Karla', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+      },
+      fontSize: {
+        'xs': ['0.75rem', { lineHeight: '1.6' }],
+        'sm': ['0.875rem', { lineHeight: '1.6' }],
+        'base': ['1rem', { lineHeight: '1.6' }],
+        'lg': ['1.125rem', { lineHeight: '1.75' }],
+        'xl': ['1.25rem', { lineHeight: '1.75' }],
+        '2xl': ['1.563rem', { lineHeight: '1.375' }],
+        '3xl': ['1.953rem', { lineHeight: '1.375' }],
+        '4xl': ['2.441rem', { lineHeight: '1.15' }],
+        '5xl': ['3.052rem', { lineHeight: '1.15' }],
+        '6xl': ['3.815rem', { lineHeight: '1.15' }],
+      },
+      spacing: {
+        '1': '0.25rem',
+        '2': '0.5rem',
+        '3': '0.75rem',
+        '4': '1rem',
+        '5': '1.25rem',
+        '6': '1.5rem',
+        '8': '2rem',
+        '10': '2.5rem',
+        '12': '3rem',
+        '16': '4rem',
+      },
+      borderRadius: {
+        'sm': '0.25rem',
+        'md': '0.5rem',
+        'lg': '0.75rem',
+        'xl': '1rem',
+        '2xl': '1.5rem',
+      },
+      boxShadow: {
+        'page': '0 1px 3px rgba(15, 13, 14, 0.08), 0 1px 2px rgba(15, 13, 14, 0.06)',
+        'page-hover': '0 4px 12px rgba(15, 13, 14, 0.12), 0 2px 4px rgba(15, 13, 14, 0.08)',
+        'float': '0 10px 40px rgba(15, 13, 14, 0.15), 0 4px 16px rgba(15, 13, 14, 0.1)',
+      },
+      transitionDuration: {
+        'fast': '120ms',
+        'base': '200ms',
+        'slow': '350ms',
+      },
+      animation: {
+        'page-turn': 'page-turn-in 0.45s ease-out forwards',
+        'ink': 'ink-appear 0.3s ease-out forwards',
+        'margin': 'margin-note 0.3s ease-out forwards',
+        'blink': 'blink-caret 1s infinite',
+        'shimmer': 'shimmer 1.5s infinite',
+      },
+      keyframes: {
+        'page-turn-in': {
+          '0%': { opacity: '0', transform: 'translateY(8px) rotateX(4deg)' },
+          '100%': { opacity: '1', transform: 'translateY(0) rotateX(0)' },
+        },
+        'ink-appear': {
+          '0%': { opacity: '0', transform: 'scale(0.98)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        'margin-note': {
+          '0%': { opacity: '0', transform: 'translateX(-8px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        'blink-caret': {
+          '0%, 50%': { borderColor: 'var(--accent-primary)' },
+          '51%, 100%': { borderColor: 'transparent' },
+        },
+        'shimmer': {
+          '0%': { backgroundPosition: '200% 0' },
+          '100%': { backgroundPosition: '-200% 0' },
+        },
+      },
+    },
+  },
+  plugins: [],
+};

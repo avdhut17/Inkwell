@@ -1,0 +1,470 @@
+"""InkWell FastAPI application - main entry point."""
+import logging
+from contextlib import asynccontextmanager
+from datetime import datetime
+from typing import Optional
+from fastapi import FastAPI, Request, Depends, HTTPException, Query
+from fastapi.responses import HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from fastapi.middleware.gzip import GZipMiddleware
+from sqlmodel import Session, select, delete
+from sqlalchemy.exc import IntegrityError
+from sse_starlette.sse import EventSourceResponse
+
+from app.config import get_settings, Settings
+from app.settings_service import get_effective_model, set_effective_model
+from app.database import init_db, engine
+from app.models import Message, MessageCreate, MessageRead, MessageUpdate, Theme, Setting
+from app.ai import get_ollama_client
+from pydantic import BaseModel
+from app.memory import detect_themes, get_theme_keywords_for_prompt
+from app.export import export_to_markdown
+from app.security import CSPMiddleware, CSRFMiddleware, get_csp_nonce
+
+
+logger = logging.getLogger(__name__)
+
+settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Create the database tables before the first request.
+
+    Without this a fresh install (no inkwell.db yet) answers every /api call
+    with 500, because SQLite happily accepts queries against missing tables
+    only after create_all has run.
+    """
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version="0.1.0",
+    docs_url="/docs" if settings.debug else None,
+    redoc_url=None,
+    lifespan=lifespan,
+)
+
+# Security middleware (order matters: CSP first, then CSRF)
+app.add_middleware(CSPMiddleware, nonce_length=settings.csp_nonce_length)
+app.add_middleware(CSRFMiddleware, allowed_origins=settings.cors_origins)
+
+# Compression middleware (after security headers)
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
+# Templates for server-rendered pages
+templates = Jinja2Templates(directory="app/templates")
+
+# Static files for server-rendered templates
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+
+def _roman(num: int) -> str:
+    """Render an integer as a Roman numeral (used by index.html)."""
+    values = [
+        (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"),
+        (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"),
+        (5, "V"), (4, "IV"), (1, "I"),
+    ]
+    out = []
+    for value, symbol in values:
+        while num >= value:
+            out.append(symbol)
+            num -= value
+    return "".join(out)
+
+
+templates.env.filters["roman"] = _roman
+
+
+# Dependency for database session
+def get_db():
+    with Session(engine) as session:
+        yield session
+
+
+def _save_reply(db: Session, message_id: int, content: str) -> Message:
+    """Persist an assistant reply for a user message.
+
+    The unique index on reply_to_id is the real guard against two concurrent
+    replies; this turns that into a 409 instead of a 500.
+    """
+    ai_msg = Message(
+        role="assistant",
+        content=content.strip(),
+        reply_to_id=message_id,
+    )
+    db.add(ai_msg)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Message already has a reply. Delete it first to retry.")
+    db.refresh(ai_msg)
+    return ai_msg
+
+
+# ==================== API Routes ====================
+
+
+@app.get("/api/health")
+async def health_check():
+    """Health check endpoint."""
+    client = get_ollama_client()
+    current_model = get_effective_model()
+    ollama_ok = await client.health_check(model=current_model)
+    return {
+        "status": "ok" if ollama_ok else "degraded",
+        "ollama": "connected" if ollama_ok else "disconnected",
+        "model": current_model,
+    }
+
+
+@app.get("/api/messages", response_model=list[MessageRead])
+async def list_messages(
+    q: Optional[str] = Query(None, description="Search query"),
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
+    """List messages with optional search."""
+    query = select(Message).order_by(Message.created_at.desc())
+
+    if q:
+        search_term = f"%{q}%"
+        query = query.where(Message.content.ilike(search_term))
+
+    query = query.offset(offset).limit(limit)
+    messages = db.exec(query).all()
+
+    # Return in chronological order (oldest first)
+    return list(reversed([MessageRead.model_validate(m) for m in messages]))
+
+
+@app.post("/api/messages", response_model=MessageRead, status_code=201)
+async def create_message(
+    message: MessageCreate,
+    db: Session = Depends(get_db),
+):
+    """Create a new message (user entry)."""
+    # Assistant messages are created server-side (retry/stream) only;
+    # clients can only write journal entries.
+    if message.role != "user":
+        raise HTTPException(400, "Role must be 'user'")
+
+    if not message.content.strip():
+        raise HTTPException(400, "Content cannot be empty")
+
+    db_msg = Message(
+        role=message.role,
+        content=message.content.strip(),
+        reply_to_id=message.reply_to_id,
+    )
+    db.add(db_msg)
+    db.commit()
+    db.refresh(db_msg)
+    return MessageRead.model_validate(db_msg)
+
+
+@app.get("/api/messages/{message_id}", response_model=MessageRead)
+async def get_message(message_id: int, db: Session = Depends(get_db)):
+    """Get a single message by ID."""
+    msg = db.get(Message, message_id)
+    if not msg:
+        raise HTTPException(404, "Message not found")
+    return MessageRead.model_validate(msg)
+
+
+@app.patch("/api/messages/{message_id}", response_model=MessageRead)
+async def update_message(
+    message_id: int,
+    update: MessageUpdate,
+    db: Session = Depends(get_db),
+):
+    """Update a message (edit entry)."""
+    msg = db.get(Message, message_id)
+    if not msg:
+        raise HTTPException(404, "Message not found")
+
+    if not update.content.strip():
+        raise HTTPException(400, "Content cannot be empty")
+
+    msg.content = update.content.strip()
+    db.add(msg)
+    db.commit()
+    db.refresh(msg)
+    return MessageRead.model_validate(msg)
+
+
+@app.delete("/api/messages/{message_id}", status_code=204)
+async def delete_message(message_id: int, db: Session = Depends(get_db)):
+    """Delete a message and its replies."""
+    msg = db.get(Message, message_id)
+    if not msg:
+        raise HTTPException(404, "Message not found")
+
+    # Delete replies first (cascade)
+    db.exec(delete(Message).where(Message.reply_to_id == message_id))
+    db.delete(msg)
+    db.commit()
+
+
+@app.post("/api/messages/{message_id}/retry", response_model=MessageRead, status_code=201)
+async def retry_message(message_id: int, db: Session = Depends(get_db)):
+    """Retry generating a reply for a user message."""
+    user_msg = db.get(Message, message_id)
+    if not user_msg:
+        raise HTTPException(404, "Message not found")
+    if user_msg.role != "user":
+        raise HTTPException(400, "Can only retry user messages")
+
+    # Check if already has a reply
+    existing_reply = db.exec(
+        select(Message).where(Message.reply_to_id == message_id)
+    ).first()
+    if existing_reply:
+        raise HTTPException(409, "Message already has a reply. Delete it first to retry.")
+
+    # Get recent history for context
+    history = db.exec(
+        select(Message)
+        .where(Message.id <= message_id)
+        .order_by(Message.created_at.desc())
+        .limit(settings.max_history_messages)
+    ).all()
+    history = list(reversed(history))
+
+    # Detect themes
+    all_user_msgs = db.exec(select(Message).where(Message.role == "user")).all()
+    themes = detect_themes(all_user_msgs)
+    theme_keywords = get_theme_keywords_for_prompt(themes)
+
+    # Collect the full response first, then save
+    client = get_ollama_client()
+    current_model = get_effective_model()
+    collected = ""
+    async for chunk in client.stream_reply(history, theme_keywords, model=current_model):
+        collected += chunk
+
+    # Save AI reply
+    ai_msg = _save_reply(db, message_id, collected)
+
+    return MessageRead.model_validate(ai_msg)
+
+
+@app.get("/api/messages/{message_id}/stream")
+async def stream_reply(message_id: int, db: Session = Depends(get_db)):
+    """Stream AI reply for a user message (SSE)."""
+    user_msg = db.get(Message, message_id)
+    if not user_msg:
+        raise HTTPException(404, "Message not found")
+    if user_msg.role != "user":
+        raise HTTPException(400, "Can only stream for user messages")
+
+    # Check if already has a reply
+    existing_reply = db.exec(
+        select(Message).where(Message.reply_to_id == message_id)
+    ).first()
+    if existing_reply:
+        raise HTTPException(409, "Message already has a reply")
+
+    # Get recent history
+    history = db.exec(
+        select(Message)
+        .where(Message.id <= message_id)
+        .order_by(Message.created_at.desc())
+        .limit(settings.max_history_messages)
+    ).all()
+    history = list(reversed(history))
+
+    # Detect themes
+    all_user_msgs = db.exec(select(Message).where(Message.role == "user")).all()
+    themes = detect_themes(all_user_msgs)
+    theme_keywords = get_theme_keywords_for_prompt(themes)
+
+    client = get_ollama_client()
+    current_model = get_effective_model()
+
+    async def event_generator():
+        full_response = ""
+        async for chunk in client.stream_reply(history, theme_keywords, model=current_model):
+            full_response += chunk
+            yield {"data": chunk}
+
+        # Save the complete reply. A duplicate (concurrent stream for the same
+        # entry) loses the race here; the client reloads and picks up the
+        # saved copy, so just end the stream cleanly.
+        try:
+            _save_reply(db, message_id, full_response)
+        except HTTPException:
+            logger.info("Reply for message %d already exists; skipping save", message_id)
+            full_response = ""
+        yield {"data": "[DONE]", "event": "done"}
+
+    return EventSourceResponse(event_generator())
+
+
+@app.get("/api/themes", response_model=list[Theme])
+async def get_themes(db: Session = Depends(get_db)):
+    """Get detected recurring themes."""
+    user_msgs = db.exec(select(Message).where(Message.role == "user")).all()
+    themes = detect_themes(user_msgs)
+    return [Theme(**t) for t in themes]
+
+
+@app.get("/api/export")
+async def export_journal(db: Session = Depends(get_db)):
+    """Export journal as Markdown file."""
+    messages = db.exec(select(Message).order_by(Message.created_at)).all()
+    markdown = export_to_markdown(messages)
+
+    return Response(
+        content=markdown,
+        media_type="text/markdown",
+        headers={
+            "Content-Disposition": f'attachment; filename="inkwell-journal-{datetime.now().strftime("%Y-%m-%d")}.md"'
+        },
+    )
+
+
+# ==================== Frontend Routes ====================
+
+
+@app.get("/", response_class=HTMLResponse)
+async def landing_page(request: Request):
+    """Landing page with starters."""
+    nonce = get_csp_nonce(request)
+    return templates.TemplateResponse(
+        request,
+        "landing.html",
+        {"csp_nonce": nonce, "starters": STARTERS},
+    )
+
+
+@app.get("/journal", response_class=HTMLResponse)
+async def journal_page(request: Request):
+    """Main journal page."""
+    nonce = get_csp_nonce(request)
+    return templates.TemplateResponse(
+        request,
+        "index.html",
+        {"csp_nonce": nonce},
+    )
+
+
+# ==================== Settings & Models API ====================
+
+
+class ModelInfo(BaseModel):
+    """Ollama model information."""
+    name: str
+    size: int
+    digest: str
+    details: dict | None = None
+    pulled: bool = True
+
+    @classmethod
+    def from_ollama(cls, name: str, model_data: dict, pulled: bool) -> "ModelInfo":
+        """Create ModelInfo from Ollama model data."""
+        details = model_data.get("details")
+        # Convert ModelDetails object to dict if needed
+        if details is not None and not isinstance(details, dict):
+            try:
+                details = details.model_dump() if hasattr(details, 'model_dump') else dict(details)
+            except Exception:
+                details = None
+        return cls(
+            name=name,
+            size=model_data.get("size", 0),
+            digest=model_data.get("digest", ""),
+            details=details,
+            pulled=pulled,
+        )
+
+
+class SettingsRead(BaseModel):
+    """Current user settings."""
+    ollama_model: str
+
+
+class SettingsUpdate(BaseModel):
+    """Settings update request."""
+    ollama_model: str | None = None
+
+
+class PullModelRequest(BaseModel):
+    """Model pull request."""
+    model: str
+
+
+@app.get("/api/models", response_model=list[ModelInfo])
+async def list_models():
+    """List models Ollama has locally.
+
+    No hardcoded catalogue: it goes stale, and listing models Ollama does not
+    have would mislead. The UI offers a free-text field to pull any model.
+    """
+    client = get_ollama_client()
+    models = await client.list_models()
+
+    return [
+        ModelInfo.from_ollama(name=m.get("name", ""), model_data=m, pulled=True)
+        for m in models
+        if m.get("name")
+    ]
+
+
+@app.get("/api/settings", response_model=SettingsRead)
+async def get_settings_api():
+    """Get current user settings."""
+    return SettingsRead(ollama_model=get_effective_model())
+
+
+@app.patch("/api/settings", response_model=SettingsRead)
+async def update_settings(update: SettingsUpdate):
+    """Update user settings. The model does not have to be pulled yet."""
+    if update.ollama_model and update.ollama_model.strip():
+        set_effective_model(update.ollama_model.strip())
+
+    return SettingsRead(ollama_model=get_effective_model())
+
+
+@app.post("/api/models/pull")
+async def pull_model(request: PullModelRequest, db: Session = Depends(get_db)):
+    """Pull a model with SSE progress."""
+    client = get_ollama_client()
+
+    async def event_generator():
+        try:
+            async for status in client.pull_model(request.model):
+                yield {"data": status}
+            yield {"data": "[DONE]", "event": "done"}
+        except Exception as e:
+            yield {"data": f"Error: {str(e)}", "event": "error"}
+
+    return EventSourceResponse(event_generator())
+
+
+# Starters for landing page
+STARTERS = [
+    "What's been on your mind lately?",
+    "Describe a moment this week that felt meaningful.",
+    "What's something you're carrying right now?",
+    "If today had a color, what would it be?",
+    "What would you tell yourself a year ago?",
+    "What's a question you've been avoiding?",
+]
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "app.main:app",
+        host=settings.host,
+        port=settings.port,
+        reload=settings.debug,
+    )

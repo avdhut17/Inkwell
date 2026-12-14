@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <!-- Concept 1 Symbol Dark: Refined Nib -->
+  <path d="M6 42V6c0-2.2 1.8-4 4-4h20c2.2 0 4 1.8 4 4v36c0 2.2-1.8 4-4 4H10c-2.2 0-4-1.8-4-4z" stroke="#73C9B0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 42V24" stroke="#73C9B0" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="24" cy="24" r="4" fill="#73C9B0"/>
+  <path d="M24 28c0 2.2-1.8 4-4 4s-4-1.8-4-4 1.8-4 4-4 4 1.8 4 4z" fill="#73C9B0" opacity="0.3"/>
+</svg>

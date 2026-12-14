@@ -1,0 +1,556 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================================
+   InkWell Design Tokens — Grounded in the material of journaling:
+   ink on paper, fountain pen, marginalia, the quiet ritual of writing
+   ============================================================================ */
+
+:root {
+  /* ==========================================================================
+     PALETTE — "MP072"
+     1. Primitive layer: the six colors, verbatim. Nothing below invents a hue.
+     ========================================================================== */
+  --pal-palladian: #EEE9DF;        /* 1 — lightest neutral */
+  --pal-oatmeal: #C9C1B1;          /* 2 — warm light neutral */
+  --pal-blue-fantastic: #2C3B4D;   /* 3 — dark slate blue */
+  --pal-burning-flame: #FFB162;    /* 4 — warm accent */
+  --pal-truffle-trouble: #A35139;  /* 5 — mid terracotta */
+  --pal-abyssal: #1B2632;          /* 6 — darkest neutral */
+
+  /* Derived tones — blends of palette pairs only, used where the review proved
+     a raw palette color cannot carry text. Ratios verified against WCAG 2.1. */
+  --pal-oatmeal-dim: #AFAA9E;    /* oatmeal→abyssal 85% | 6.62 on abyssal, 4.93 on blue */
+  --pal-blue-dim: #43505F;       /* blue→palladian 88%  | 6.80 on palladian, 4.60 on oatmeal */
+  --pal-flame-dim: #E89A6B;      /* flame→abyssal 60%   | 6.76 on abyssal, 5.04 on blue */
+  --pal-truffle-light: #D8A08A;  /* truffle→palladian   | 6.80 on abyssal, 5.06 on blue */
+  --pal-truffle-deep: #754237;   /* truffle→abyssal     | 6.70 on palladian, 4.53 on oatmeal */
+  --pal-truffle-shade: #8B4430;  /* truffle shadow, button hover only */
+  --pal-flame-hover: #FFC786;    /* flame highlight, button hover only */
+  --pal-blue-hover: #3B4D62;     /* blue highlight, button hover only */
+
+  /* Legacy name aliases — every existing component keeps resolving */
+  --ink: var(--pal-abyssal);
+  --ink-soft: var(--pal-blue-fantastic);
+  --paper: var(--pal-palladian);
+  --paper-dark: var(--pal-oatmeal);
+  --parchment: var(--pal-oatmeal);
+  --graphite: var(--pal-blue-fantastic);
+  --graphite-light: var(--pal-blue-dim);
+  --verdigris: var(--pal-burning-flame);
+  --verdigris-bright: var(--pal-burning-flame);
+  --verdigris-dim: var(--pal-truffle-trouble);
+  --sepia: var(--pal-truffle-trouble);
+  --sepia-bright: var(--pal-flame-dim);
+  --blood-ink: var(--pal-truffle-trouble);
+
+  /* Typography — one serif for reading, one sans for UI */
+  --font-display: "Newsreader", Georgia, serif;      /* Journal text, headlines */
+  --font-ui: "Karla", -apple-system, BlinkMacSystemFont, sans-serif; /* UI, buttons, labels */
+
+  /* Spacing scale — based on baseline grid (4px) */
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+  --space-16: 4rem;     /* 64px */
+
+  /* Type scale — modular scale 1.25 (major third) */
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.875rem;   /* 14px */
+  --text-base: 1rem;     /* 16px */
+  --text-lg: 1.125rem;   /* 18px */
+  --text-xl: 1.25rem;    /* 20px */
+  --text-2xl: 1.563rem;  /* 25px */
+  --text-3xl: 1.953rem;  /* 31px */
+  --text-4xl: 2.441rem;  /* 39px */
+  --text-5xl: 3.052rem;  /* 49px */
+  --text-6xl: 3.815rem;  /* 61px */
+
+  /* Line heights — serif needs more breathing room */
+  --leading-tight: 1.15;
+  --leading-snug: 1.375;
+  --leading-normal: 1.6;
+  --leading-relaxed: 1.75;
+
+  /* Shadows — subtle, like paper layers */
+  --shadow-page: 0 1px 3px rgba(15, 13, 14, 0.08), 0 1px 2px rgba(15, 13, 14, 0.06);
+  --shadow-page-hover: 0 4px 12px rgba(15, 13, 14, 0.12), 0 2px 4px rgba(15, 13, 14, 0.08);
+  --shadow-float: 0 10px 40px rgba(15, 13, 14, 0.15), 0 4px 16px rgba(15, 13, 14, 0.1);
+
+  /* Radius — paper corners, not SaaS cards */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-full: 9999px;
+
+  /* Transitions — deliberate, not everything */
+  --transition-fast: 120ms ease;
+  --transition-base: 200ms ease;
+  --transition-slow: 350ms ease;
+}
+
+/* Dark mode — ink on dark paper, not inverted light mode */
+[data-theme="dark"] {
+  /* Abyssal ground, Flame accent — the poster's dark application */
+  --bg-page: var(--pal-abyssal);
+  --bg-page-elevated: var(--pal-blue-fantastic);
+  --bg-surface: rgba(44, 59, 77, 0.92);
+  --text-primary: var(--pal-palladian);      /* 12.67 on abyssal / 9.43 on blue */
+  --text-secondary: var(--pal-oatmeal);      /*  8.57 on abyssal / 6.38 on blue */
+  --text-muted: var(--pal-oatmeal-dim);      /*  6.62 on abyssal / 4.93 on blue */
+  --border-subtle: rgba(201, 193, 177, 0.18);
+  --border-strong: rgba(201, 193, 177, 0.55);
+  --border-focus: var(--pal-burning-flame);
+  --accent-primary: var(--pal-burning-flame); /* 8.55 on abyssal / 6.37 on blue */
+  --accent-primary-hover: var(--pal-flame-hover);
+  --accent-warm: var(--pal-flame-dim);        /* 6.76 on abyssal / 5.04 on blue */
+  --accent-crisis: var(--pal-truffle-light);  /* 6.80 on abyssal / 5.06 on blue */
+  --crisis-fill: var(--pal-truffle-trouble);  /* surface only — 2.77 as text, never */
+  --crisis-fill-hover: var(--pal-truffle-shade);
+  --on-accent: var(--pal-abyssal);            /* 8.55 on flame */
+  --accent-wash: rgba(255, 177, 98, 0.08);
+  --accent-wash-strong: rgba(255, 177, 98, 0.18);
+  --accent-border: rgba(255, 177, 98, 0.28);
+  --crisis-wash: rgba(163, 81, 57, 0.20);
+  --crisis-border: rgba(163, 81, 57, 0.48);
+  --focus-ring: rgba(255, 177, 98, 0.30);
+  --bg-composer: rgba(27, 38, 50, 0.85);
+}
+
+[data-theme="light"] {
+  /* Palladian ground, Blue Fantastic accent — the poster's light application */
+  --bg-page: var(--pal-palladian);
+  --bg-page-elevated: var(--pal-oatmeal);
+  --bg-surface: rgba(238, 233, 223, 0.92);
+  --text-primary: var(--pal-abyssal);        /* 12.67 on palladian / 8.57 on oatmeal */
+  --text-secondary: var(--pal-blue-fantastic); /* 9.43 on palladian / 6.38 on oatmeal */
+  --text-muted: var(--pal-blue-dim);         /*  6.80 on palladian / 4.60 on oatmeal */
+  --border-subtle: rgba(27, 38, 50, 0.14);
+  --border-strong: rgba(27, 38, 50, 0.45);
+  --border-focus: var(--pal-truffle-trouble);
+  --accent-primary: var(--pal-blue-fantastic); /* 9.43 / 6.38 — safe on every surface */
+  --accent-primary-hover: var(--pal-blue-hover);
+  --accent-warm: var(--pal-truffle-trouble);   /* 4.58 on palladian, AA */
+  --accent-crisis: var(--pal-truffle-deep);    /* 6.70 / 4.53 */
+  --crisis-fill: var(--pal-truffle-trouble);   /* 4.58 with palladian label */
+  --crisis-fill-hover: var(--pal-truffle-shade);
+  --on-accent: var(--pal-palladian);           /* 9.43 on blue */
+  --accent-wash: rgba(44, 59, 77, 0.06);
+  --accent-wash-strong: rgba(44, 59, 77, 0.14);
+  --accent-border: rgba(44, 59, 77, 0.24);
+  --crisis-wash: rgba(117, 66, 55, 0.10);
+  --crisis-border: rgba(117, 66, 55, 0.32);
+  --focus-ring: rgba(44, 59, 77, 0.22);
+  --bg-composer: rgba(238, 233, 223, 0.85);
+}
+
+/* ============================================================================
+   Font faces — self-hosted, variable, display: swap
+   ============================================================================ */
+@font-face {
+  font-family: 'Newsreader';
+  src: url('/fonts/Newsreader-VariableFont_opsz,wght.ttf') format('truetype-variations');
+  font-weight: 300 700;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  src: url('/fonts/Newsreader-VariableFont_opsz,wght.ttf') format('truetype-variations');
+  font-weight: 300 700;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'Karla';
+  src: url('/fonts/Karla-VariableFont_wght.ttf') format('truetype-variations');
+  font-weight: 400 700;
+  font-display: swap;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Karla';
+  src: url('/fonts/Karla-VariableFont_wght.ttf') format('truetype-variations');
+  font-weight: 400 700;
+  font-display: swap;
+  font-style: italic;
+}
+
+/* ============================================================================
+   Semantic color utilities
+   ============================================================================ */
+.bg-page { background-color: var(--bg-page); }
+.bg-page-elevated { background-color: var(--bg-page-elevated); }
+.bg-surface { background-color: var(--bg-surface); }
+.bg-composer { background-color: var(--bg-composer); }
+
+.text-primary { color: var(--text-primary); }
+.text-secondary { color: var(--text-secondary); }
+.text-muted { color: var(--text-muted); }
+.text-accent { color: var(--accent-primary); }
+.text-warm { color: var(--accent-warm); }
+.text-crisis { color: var(--accent-crisis); }
+
+.border-subtle { border-color: var(--border-subtle); }
+.border-focus { border-color: var(--border-focus); }
+
+.font-display { font-family: var(--font-display); }
+.font-ui { font-family: var(--font-ui); }
+
+/* ============================================================================
+   Glassmorphism — paper layers, not generic frosted glass
+   ============================================================================ */
+.paper-layer {
+  background: var(--bg-surface);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-subtle);
+}
+.paper-layer-elevated {
+  background: var(--bg-page-elevated);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-page);
+}
+.paper-layer-float {
+  background: var(--bg-page-elevated);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-float);
+}
+
+.logo-symbol-dark { display: none; }
+[data-theme="dark"] .logo-symbol-light { display: none; }
+[data-theme="dark"] .logo-symbol-dark { display: block; }
+
+/* ============================================================================
+   Buttons — fountain pen metal, not generic CTAs
+   ============================================================================ */
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 font-ui font-semibold text-sm px-6 py-3 rounded-xl transition-colors transition-transform transition-shadow duration-200;
+  background: var(--accent-primary);
+  color: var(--on-accent);
+  border: 2px solid transparent;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-page-hover);
+}
+.btn-primary:active:not(:disabled) { transform: translateY(0); }
+.btn-primary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 font-ui font-medium text-sm px-6 py-3 rounded-xl transition-colors duration-200;
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--bg-page-elevated);
+  border-color: var(--accent-primary);
+}
+.btn-secondary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 font-ui font-medium text-sm px-4 py-2 rounded-lg transition-colors duration-fast;
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--bg-page-elevated);
+  color: var(--text-primary);
+}
+.btn-ghost:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+
+.btn-danger {
+  @apply inline-flex items-center justify-center gap-2 font-ui font-semibold text-sm px-6 py-3 rounded-xl transition-colors duration-200;
+  background: var(--crisis-fill);
+  color: var(--pal-palladian);
+  border: 2px solid transparent;
+}
+.btn-danger:hover { background: var(--crisis-fill-hover); }
+.btn-danger:focus-visible { outline: 2px solid var(--accent-crisis); outline-offset: 2px; }
+
+/* ============================================================================
+   Animations — one orchestrated moment, not scatter
+   ============================================================================ */
+@keyframes page-turn-in {
+  from { opacity: 0; transform: translateY(8px) rotateX(4deg); }
+  to { opacity: 1; transform: translateY(0) rotateX(0); }
+}
+@keyframes ink-appear {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes margin-note {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes blink-caret {
+  0%, 50% { border-color: var(--accent-primary); }
+  51%, 100% { border-color: transparent; }
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.animate-page-turn { animation: page-turn-in 0.45s var(--transition-base) forwards; opacity: 0; }
+.animate-ink { animation: ink-appear 0.3s var(--transition-base) forwards; opacity: 0; }
+.animate-margin { animation: margin-note 0.3s var(--transition-base) forwards; opacity: 0; }
+.animate-blink { animation: blink-caret 1s infinite; }
+.animate-shimmer { animation: shimmer 1.5s infinite; }
+
+/* Stagger delays — only for entry sequence */
+.delay-1 { animation-delay: 0.05s; }
+.delay-2 { animation-delay: 0.1s; }
+.delay-3 { animation-delay: 0.15s; }
+.delay-4 { animation-delay: 0.2s; }
+.delay-5 { animation-delay: 0.25s; }
+.delay-6 { animation-delay: 0.3s; }
+
+/* Reduced motion — respect the user */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-page-turn, .animate-ink, .animate-margin { opacity: 1; }
+}
+
+/* ============================================================================
+   Scrollbars — subtle, like page edges
+   ============================================================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 3px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); background-clip: content-box; }
+
+/* ============================================================================
+   Selection — ink highlight
+   ============================================================================ */
+::selection { background: var(--accent-primary); color: var(--on-accent); }
+::-moz-selection { background: var(--accent-primary); color: var(--on-accent); }
+
+/* ============================================================================
+   Focus visible — deliberate, not default browser ring
+   ============================================================================ */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* ============================================================================
+   Form elements — paper inputs
+   ============================================================================ */
+.input-field {
+  @apply w-full font-display text-base rounded-xl transition-colors duration-fast;
+  background: var(--bg-page-elevated);
+  border: 1px solid var(--border-subtle);
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-primary);
+  line-height: var(--leading-relaxed);
+}
+.input-field::placeholder { color: var(--text-muted); opacity: 1; }
+.input-field:hover { border-color: var(--border-strong); }
+.input-field:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--focus-ring); }
+.input-field:disabled { opacity: 0.5; cursor: not-allowed; }
+
+textarea.input-field {
+  min-height: 100px;
+  resize: vertical;
+  font-family: var(--font-display);
+}
+
+input[type="checkbox"] {
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-page-elevated);
+  transition: all var(--transition-fast);
+  position: relative;
+  flex-shrink: 0;
+}
+input[type="checkbox"]:checked { background: var(--accent-primary); border-color: var(--accent-primary); }
+input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 0.35rem;
+  top: 0.1rem;
+  width: 0.35rem;
+  height: 0.65rem;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+
+/* ============================================================================
+   Dialog — paper sheet
+   ============================================================================ */
+dialog {
+  border: none;
+  border-radius: var(--radius-2xl);
+  padding: 0;
+  max-width: 90vw;
+  max-height: 85vh;
+  background: transparent;
+  font-family: var(--font-ui);
+}
+dialog::backdrop { background: rgba(15, 13, 14, 0.7); backdrop-filter: blur(4px); animation: ink-appear 0.2s ease-out; }
+dialog[open] { animation: page-turn-in 0.35s ease-out; }
+
+/* ============================================================================
+   Prose — for AI reply content, using display font
+   ============================================================================ */
+.prose {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--text-primary);
+}
+.prose p { margin-bottom: var(--space-4); }
+.prose p:last-child { margin-bottom: 0; }
+.prose em { font-style: italic; color: var(--text-secondary); }
+.prose strong { font-weight: 600; }
+.prose-sm { font-size: var(--text-sm); line-height: var(--leading-relaxed); }
+
+/* ============================================================================
+   Journal-specific components
+   ============================================================================ */
+.entry-item { animation: page-turn-in 0.45s var(--transition-base) forwards; opacity: 0; }
+.entry-item:nth-child(1) { animation-delay: 0.05s; }
+.entry-item:nth-child(2) { animation-delay: 0.1s; }
+.entry-item:nth-child(3) { animation-delay: 0.15s; }
+.entry-item:nth-child(4) { animation-delay: 0.2s; }
+.entry-item:nth-child(5) { animation-delay: 0.25s; }
+.entry-item:nth-child(6) { animation-delay: 0.3s; }
+
+.streaming-token { border-right: 2px solid var(--accent-primary); animation: blink-caret 1s infinite; }
+.streaming-done .streaming-token { border-right: none; animation: none; }
+
+.date-tab {
+  position: sticky; top: 0; z-index: 10;
+  background: linear-gradient(180deg, var(--bg-page) 0%, var(--bg-page) 70%, transparent 100%);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: var(--space-3) var(--space-4);
+  margin: 0 calc(var(--space-4) * -1) var(--space-4) calc(var(--space-4) * -1);
+  font-family: var(--font-ui); font-size: var(--text-xs); font-weight: 600;
+  letter-spacing: 0.02em; color: var(--accent-primary);
+}
+
+.message-user { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm) var(--radius-xl); padding: var(--space-4) var(--space-5); }
+.message-assistant { background: var(--accent-wash); border: 1px solid var(--accent-border); border-radius: var(--radius-xl) var(--radius-xl) var(--radius-xl) var(--radius-sm); padding: var(--space-4) var(--space-5); }
+
+/* Preserve line breaks in journal entries */
+.message-content { white-space: pre-wrap; word-wrap: break-word; }
+
+.reply-container { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
+.reply-container .reply-content {
+  font-style: italic;
+  color: var(--text-secondary);
+  border-left: 2px solid var(--accent-primary);
+  padding-left: var(--space-3);
+  margin-left: var(--space-2);
+}
+.reply-container .reply-content.streaming {
+  animation: none;
+}
+.reply-container .reply-content.streaming .streaming-token {
+  border-right: 2px solid var(--accent-primary);
+  animation: blink-caret 1s infinite;
+  margin-left: 2px;
+}
+
+.starter-btn {
+  @apply w-full text-left font-display text-base leading-relaxed rounded-2xl transition-colors transition-transform transition-shadow duration-200;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  padding: var(--space-4) var(--space-5);
+}
+.starter-btn:hover { background: var(--bg-page-elevated); border-color: var(--accent-primary); transform: translateY(-2px); box-shadow: var(--shadow-page-hover); }
+.starter-btn:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+
+.theme-pill {
+  @apply inline-flex items-center gap-2 font-ui text-xs font-semibold rounded-full transition-colors duration-fast;
+  background: var(--accent-wash);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-primary);
+  padding: var(--space-1) var(--space-3);
+}
+.theme-pill:hover { background: var(--accent-wash-strong); border-color: var(--accent-border); }
+
+.composer-textarea { min-height: 100px; max-height: 240px; line-height: var(--leading-relaxed); font-family: var(--font-display); font-size: var(--text-base); }
+.composer-textarea:focus { box-shadow: 0 0 0 3px var(--focus-ring); }
+
+.empty-state-icon { width: 140px; height: 140px; margin: 0 auto var(--space-6); opacity: 0.15; }
+
+mark.search-highlight { background: var(--accent-wash-strong); color: inherit; padding: 0 0.125rem; border-radius: var(--radius-sm); }
+
+.skeleton { background: linear-gradient(90deg, var(--bg-page-elevated) 25%, rgba(220, 203, 168, 0.08) 50%, var(--bg-page-elevated) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: var(--radius-lg); }
+
+.crisis-banner { background: var(--crisis-wash); border: 1px solid var(--crisis-border); border-radius: var(--radius-xl); padding: var(--space-4); margin-bottom: var(--space-6); }
+
+@media (prefers-reduced-motion: reduce) {
+  .entry-item, .streaming-token, .skeleton, .starter-btn, .theme-pill, .btn-primary, .btn-secondary, .btn-danger, .btn-ghost { animation: none !important; transition: none !important; }
+  .entry-item { opacity: 1; }
+}
+
+@media (prefers-contrast: high) {
+  [data-theme="dark"] {
+    --text-secondary: var(--pal-palladian);
+    --text-muted: var(--pal-oatmeal);
+    --accent-primary: var(--pal-flame-hover);
+    --accent-warm: var(--pal-burning-flame);
+    --accent-crisis: var(--pal-truffle-light);
+  }
+  [data-theme="light"] {
+    --text-secondary: var(--pal-abyssal);
+    --text-muted: var(--pal-blue-fantastic);
+    --accent-primary: var(--pal-abyssal);
+    --accent-warm: var(--pal-truffle-deep);
+    --accent-crisis: var(--pal-truffle-deep);
+  }
+  .paper-layer, .paper-layer-elevated, .paper-layer-float { border-width: 2px; }
+  .btn-primary, .btn-secondary, .btn-danger { border-width: 2px; }
+  .input-field { border-width: 2px; }
+}
+
+@media print {
+  header, footer, #composer-form, .crisis-banner, dialog, .starter-btn, .theme-pill, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger { display: none !important; }
+  .message-user, .message-assistant { break-inside: avoid; border: 1px solid var(--graphite) !important; background: var(--paper) !important; color: var(--ink) !important; box-shadow: none !important; }
+  .reply-container .message-content { border-left-color: var(--ink) !important; }
+  body { background: var(--paper) !important; color: var(--ink) !important; }
+  .date-tab { background: var(--paper) !important; border-bottom-color: var(--graphite) !important; color: var(--ink) !important; }
+}

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="InkWell - A private, local-first journaling companion">
+    <title>InkWell — Your Private Journal</title>
+    <link rel="icon" type="image/svg+xml" href="/static/logos/nib.svg">
+    <script nonce="{{ csp_nonce }}">
+        // Theme initialization - prevent flash
+        (function() {
+            try {
+                var theme = localStorage.getItem('theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
+    </script>
+    <style nonce="{{ csp_nonce }}">
+        @import url('/static/vendor/tailwind.css');
+        @import url('/static/app.css');
+    </style>
+</head>
+<body class="min-h-screen bg-ink text-paper font-sans">
+    <!-- Background texture -->
+    <div class="fixed inset-0 bg-[url('/static/vendor/paper-texture.png')] opacity-5 pointer-events-none" aria-hidden="true"></div>
+
+    <main class="min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="border-b border-well/50 px-6 py-4 flex items-center justify-between">
+            <a href="/journal" class="flex items-center gap-3 group" aria-label="InkWell Home">
+                <svg class="w-8 h-8 text-patina group-hover:rotate-6 transition-transform" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <path d="M4 28V4c0-1.1.9-2 2-2h16c1.1 0 2 .9 2 2v24c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M16 28V16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="16" cy="16" r="3" fill="currentColor"/>
+                </svg>
+                <span class="font-serif text-xl font-medium">InkWell</span>
+            </a>
+            <nav class="flex items-center gap-4">
+                <a href="/journal" class="btn-primary">Begin Writing</a>
+            </nav>
+        </header>
+
+        <!-- Hero -->
+        <section class="flex-1 flex items-center justify-center px-6 py-12">
+            <div class="max-w-3xl w-full text-center">
+                <h1 class="font-serif text-5xl md:text-7xl font-light tracking-tight mb-6 animate-rise">
+                    A quiet place for your thoughts.
+                </h1>
+                <p class="text-fog text-lg md:text-xl mb-10 max-w-2xl mx-auto leading-relaxed">
+                    No accounts. No cloud. No AI training on your data. Just you, your words, and a gentle reflection from a local model running on your machine.
+                </p>
+
+                <!-- Starters -->
+                <div class="space-y-3 mb-12">
+                    <p class="text-patina text-sm uppercase tracking-wider font-medium">Try starting with:</p>
+                    <div class="flex flex-wrap justify-center gap-3" id="starters">
+                        {% for starter in starters %}
+                        <button type="button"
+                                class="starter-btn px-5 py-3 rounded-full border border-well/50 hover:border-patina/50 hover:bg-well/50 transition-all text-sm"
+                                data-starter="{{ starter }}"
+                                aria-label="Start with: {{ starter }}">
+                            {{ starter }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Features -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-left max-w-2xl mx-auto">
+                    <div class="glass-pane p-6 rounded-2xl">
+                        <svg class="w-6 h-6 text-patina mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                        <h3 class="font-serif text-lg font-medium mb-1">Truly Private</h3>
+                        <p class="text-fog text-sm">SQLite database in your LOCALAPPDATA. Zero network calls except to local Ollama.</p>
+                    </div>
+                    <div class="glass-pane p-6 rounded-2xl">
+                        <svg class="w-6 h-6 text-patina mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.734-.988-2.386l-.548-.547z"/>
+                        </svg>
+                        <h3 class="font-serif text-lg font-medium mb-1">Local AI</h3>
+                        <p class="text-fog text-sm">Runs via Ollama. Supports any model. Your words never leave your machine.</p>
+                    </div>
+                    <div class="glass-pane p-6 rounded-2xl">
+                        <svg class="w-6 h-6 text-patina mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <h3 class="font-serif text-lg font-medium mb-1">Export Anytime</h3>
+                        <p class="text-fog text-sm">Markdown export with one click. No lock-in, no subscription.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="border-t border-well/50 px-6 py-6">
+            <div class="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-fog">
+                <p>InkWell — A companion, not a therapist. It can be wrong.</p>
+                <div class="flex items-center gap-4">
+                    <a href="https://github.com" target="_blank" rel="noopener" class="hover:text-patina transition-colors">GitHub</a>
+                    <a href="https://ollama.ai" target="_blank" rel="noopener" class="hover:text-patina transition-colors">Ollama</a>
+                </div>
+            </div>
+            <!-- Crisis resources -->
+            <div class="max-w-4xl mx-auto mt-4 pt-4 border-t border-well/30 text-xs text-fog/70">
+                <p><strong>Crisis resources (India):</strong> KIRAN 1800-599-0019 (24/7) • iCall +91 9152987821 • Vandrevala Foundation +91 9999666555 • <a href="https://findahelpline.com" target="_blank" rel="noopener" class="underline hover:text-patina">findahelpline.com</a></p>
+            </div>
+        </footer>
+    </main>
+
+    <script nonce="{{ csp_nonce }}" src="/static/app.js"></script>
+</body>
+</html>

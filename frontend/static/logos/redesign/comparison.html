@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InkWell Logo Redesign Concepts</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Karla', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #F5EFE8;
+      color: #0F0D0E;
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    h1 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+      color: #0F0D0E;
+    }
+    .subtitle {
+      font-size: 1.125rem;
+      color: #4A4440;
+      margin-bottom: 40px;
+      max-width: 600px;
+    }
+    .concept {
+      background: #FFFFFF;
+      border: 1px solid #DCCBA8;
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 32px;
+      box-shadow: 0 1px 3px rgba(15,13,14,0.08), 0 1px 2px rgba(15,13,14,0.06);
+    }
+    .concept-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #E8DFD4;
+    }
+    .concept-number {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #3D7A6B;
+      color: #F5EFE8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 1.25rem;
+    }
+    .concept-title {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 1.5rem;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    .concept-tagline {
+      font-size: 0.875rem;
+      color: #4A4440;
+      margin-top: 4px;
+    }
+    .logo-display {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    .logo-variant {
+      background: #F5EFE8;
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+    }
+    .logo-variant.dark {
+      background: #0F0D0E;
+    }
+    .logo-variant label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #3D7A6B;
+      margin-bottom: 12px;
+    }
+    .logo-variant.dark label {
+      color: #73C9B0;
+    }
+    .logo-variant svg {
+      max-width: 100%;
+      height: auto;
+    }
+    .symbol-row {
+      display: flex;
+      gap: 32px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 16px 0;
+    }
+    .symbol-box {
+      background: #F5EFE8;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      min-width: 80px;
+    }
+    .symbol-box.dark {
+      background: #0F0D0E;
+    }
+    .symbol-box label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #3D7A6B;
+      margin-bottom: 8px;
+    }
+    .symbol-box.dark label {
+      color: #73C9B0;
+    }
+    .concept-description {
+      font-size: 0.9375rem;
+      color: #4A4440;
+      line-height: 1.75;
+    }
+    .concept-description strong {
+      color: #0F0D0E;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .tag {
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      background: #E8DFD4;
+      color: #3D7A6B;
+    }
+    .current-logo {
+      background: #FFFFFF;
+      border: 2px solid #3D7A6B;
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 40px;
+    }
+    .current-logo h2 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 1.5rem;
+      font-weight: 400;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .current-logo .logo-display {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @media (max-width: 768px) {
+      .current-logo .logo-display,
+      .logo-display {
+        grid-template-columns: 1fr;
+      }
+    }
+    .note {
+      font-size: 0.875rem;
+      color: #7D746D;
+      font-style: italic;
+      margin-top: 40px;
+      text-align: center;
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500;6..72,600;6..72,700&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <h1>InkWell Logo Redesign</h1>
+    <p class="subtitle">Seven distinct design directions for the InkWell brand identity. Each concept includes light/dark primary logos and symbol-only variants.</p>
+
+    <!-- Current Logo Reference -->
+    <div class="current-logo">
+      <h2>Current Logo (Reference)</h2>
+      <div class="logo-display">
+        <div class="logo-variant">
+          <label>Primary - Light</label>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 72" fill="none">
+            <g transform="translate(4, 20)">
+              <path d="M4 28V4c0-1.1.9-2 2-2h16c1.1 0 2 .9 2 2v24c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2z" stroke="#5B9B8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M16 28V16" stroke="#5B9B8A" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="16" cy="16" r="3" fill="#5B9B8A"/>
+              <path d="M16 19c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z" fill="#5B9B8A" opacity="0.25"/>
+            </g>
+            <text x="52" y="50" font-family="Georgia, serif" font-size="36" font-weight="400" fill="#0F0D0E" letter-spacing="-0.02em">InkWell</text>
+            <text x="52" y="58" font-family="Karla, sans-serif" font-size="11" font-weight="500" fill="#5B9B8A" letter-spacing="0.15em" text-transform="uppercase">Private Journal</text>
+          </svg>
+        </div>
+        <div class="logo-variant dark">
+          <label>Primary - Dark</label>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 72" fill="none">
+            <g transform="translate(4, 20)">
+              <path d="M4 28V4c0-1.1.9-2 2-2h16c1.1 0 2 .9 2 2v24c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2z" stroke="#73C9B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M16 28V16" stroke="#73C9B0" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="16" cy="16" r="3" fill="#73C9B0"/>
+              <path d="M16 19c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z" fill="#73C9B0" opacity="0.3"/>
+            </g>
+            <text x="52" y="50" font-family="Georgia, serif" font-size="36" font-weight="400" fill="#F5EFE8" letter-spacing="-0.02em">InkWell</text>
+            <text x="52" y="58" font-family="Karla, sans-serif" font-size="11" font-weight="500" fill="#73C9B0" letter-spacing="0.15em" text-transform="uppercase">Private Journal</text>
+          </svg>
+        </div>
+      </div>
+      <div class="symbol-row">
+        <div class="symbol-box">
+          <label>Symbol - Light</label>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+            <path d="M6 42V6c0-2.2 1.8-4 4-4h20c2.2 0 4 1.8 4 4v36c0 2.2-1.8 4-4 4H10c-2.2 0-4-1.8-4-4z" stroke="#5B9B8A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M24 42V24" stroke="#5B9B8A" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="24" cy="24" r="4.5" fill="#5B9B8A"/>
+            <path d="M24 28.5c0 1.65-1.35 3-3 3s-3-1.35-3-3 1.35-3 3-3 3 1.35 3 3z" fill="#5B9B8A" opacity="0.25"/>
+          </svg>
+        </div>
+        <div class="symbol-box dark">
+          <label>Symbol - Dark</label>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+            <path d="M6 42V6c0-2.2 1.8-4 4-4h20c2.2 0 4 1.8 4 4v36c0 2.2-1.8 4-4 4H10c-2.2 0-4-1.8-4-4z" stroke="#73C9B0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M24 42V24" stroke="#73C9B0" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="24" cy="24" r="4.5" fill="#73C9B0"/>
+            <path d="M24 28.5c0 1.65-1.35 3-3 3s-3-1.35-3-3 1.35-3 3-3 3 1.35 3 3z" fill="#73C9B0" opacity="0.3"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Concept 1 -->
+    <div class="concept">
+      <div class="concept-header">
+        <div class="concept-number">1</div>
+        <div>
+          <div class="concept-title">Refined Nib</div>
+          <div class="concept-tagline">Evolution of the current mark — elegant proportions, refined details</div>
+        </div>
+      </div>
+      <div class="logo-display">
+        <div class="logo-variant">
+          <label>Primary - Light</label>
+          <object type="image/svg+xml" data="concept-1-refined-nib.svg" style="width:100%;height:auto;"></object>
+        </div>
+        <div class="logo-variant dark">
+          <label>Primary - Dark</label>
+          <object type="image/svg+xml" data="concept-1-refined-nib-dark.svg" style="width:100%;height:auto;"></object>
+        </div>
+      </div>
+      <div class="symbol-row">
+        <div class="symbol-box">
+          <label>Symbol - Light</label>
+          <object type="image/svg+xml" data="concept-1-refined-nib-symbol.svg" style="width:64px;height:64px;"></object>
+        </div>
+        <div class="symbol-box dark">
+          <label>Symbol - Dark</label>
+          <object type="image/svg+xml" data="concept-1-refined-nib-symbol-dark.svg" style="width:64px;height:64px;"></object>
+        </div>
+      </div>
+      <p class="concept-description"><strong>Direction:</strong> A refined evolution of the existing fountain pen nib. Improved proportions with a more elegant taper, finer slit, and smaller ink reservoir. The ink drop is reshaped as a true teardrop. Maintains brand recognition while elevating craft quality.</p>
+      <p class="concept-description"><strong>Best for:</strong> Conservative evolution, maintaining strong brand equity, users attached to current nib metaphor.</p>
+      <div class="tags">
+        <span class="tag">Evolutionary</span>
+        <span class="tag">Familiar</span>
+        <span class="tag">Refined</span>
+        <span class="tag">Low Risk</span>
+      </div>
+    </div>
+
+    <!-- Concept 2 -->
+    <div class="concept">
+      <div class="concept-header">
+        <div class="concept-number">2</div>
+        <div>
+          <div class="concept-title">Quill & Ink Drop</div>
+          <div class="concept-tagline">Literary metaphor — feather quill with ink at the tip</div>
+        </div>
+      </div>
+      <div class="logo-display">
+        <div class="logo-variant">
+          <label>Primary - Light</label>
+          <object type="image/svg+xml" data="concept-2-quill-inkdrop.svg" style="width:100%;height:auto;"></object>
+        </div>
+        <div class="logo-variant dark">
+          <label>Primary - Dark</label>
+          <object type="image/svg+xml" data="concept-2-quill-inkdrop-dark.svg" style="width:100%;height:auto;"></object>
+        </div>
+      </div>
+      <div class="symbol-row">
+        <div class="symbol-box">
+          <label>Symbol - Light</label>
+          <object type="image/svg+xml" data="concept-2-quill-inkdrop-symbol.svg" style="width:64px;height:64px;"></object>
+        </div>
+        <div class="symbol-box dark">
+          <label>Symbol - Dark</label>
+          <object type="image/svg+xml" data="concept-2-quill-inkdrop-symbol-dark.svg" style="width:64px;height:64px;"></object>
+        </div>
+      </div>
+      <p class="concept-description"><strong>Direction:</strong> Shifts from fountain pen to feather quill — a more literary, historical writing instrument. The curved feather suggests flow and expression. A small ink drop falls from the tip, reinforcing the "InkWell" name. More distinctive than a standard nib.</p>
+      <p class="concept-description"><strong>Best for:</strong> Emphasizing the literary/writerly nature of the app, differentiating from code editors or note-taking apps that use pen nibs.</p>
+      <div class="tags">
+        <span class="tag">Literary</span>
+        <span class="tag">Distinctive</span>
+        <span class="tag">Expressive</span>
+        <span class="tag">Writer-focused</span>
+      </div>
+    </div>
+
+    <!-- Concept 3 -->
+    <div class="concept">
+      <div class="concept-header">
+        <div class="concept-number">3</div>
+        <div>
+          <div class="concept-title">Typographic Wordmark</div>
+          <div class="concept-tagline">Custom letterforms with ink traps — the name IS the logo</div>
+        </div>
+      </div>
+      <div class="logo-display">
+        <div class="logo-variant">
+          <label>Primary - Light</label>
+          <object type="image/svg+xml" data="concept-3-typographic-wordmark.svg" style="width:100%;height:auto;"></object>
+        </div>
+        <div class="logo-variant dark">
+          <label>Primary - Dark</label>
+          <object type="image/svg+xml" data="concept-3-typographic-wordmark-dark.svg" style="width:100%;height:auto;"></object>
+        </div>
+      </div>
+      <div class="symbol-row">
+        <div class="symbol-box">
+          <label>Symbol - Light</label>
+          <object type="image/svg+xml" data="concept-3-typographic-wordmark-symbol.svg" style="width:64px;height:64px;"></object>
+        </div>
+        <div class="symbol-box dark">
+          <label>Symbol - Dark</label>
+          <object type="image/svg+xml" data="concept-3-typographic-wordmark-symbol-dark.svg" style="width:64px;height:64px;"></object>
+        </div>
+      </div>
+      <p class="concept-description"><strong>Direction:</strong> Pure typography — no separate symbol. The wordmark features custom ink-trap details at letter junctions (subtle notches where strokes meet, mimicking type design for print). The "W" counter holds an ink drop. The symbol version extracts just the "I" with ink drop for favicon use.</p>
+      <p class="concept-description"><strong>Best for:</strong> Brands that want to own their name, maximum legibility at small sizes, modern editorial feel.</p>
+      <div class="tags">
+        <span class="tag">Typography-first</span>
+        <span class="tag">Modern</span>
+        <span class="tag">Legible</span>
+        <span class="tag">Editorial</span>
+      </div>
+    </div>
+
+    <!-- Concept 4 -->
+    <div class="concept">
+      <div class="concept-header">
+        <div class="concept-number">4</div>
+        <div>
+          <div class="concept-title">Negative Space</div>
+          <div class="concept-tagline">Paper sheet with nib cutout forming an "I" — paper & ink united</div>
+        </div>
+      </div>
+      <div class="logo-display">
+        <div class="logo-variant">
+          <label>Primary - Light</label>
+          <object type="image/svg+xml" data="concept-4-negative-space.svg" style="width:100%;height:auto;"></object>
+        </div>
+        <div class="logo-variant dark">
+          <label>Primary - Dark</label>
+          <object type="image/svg+xml" data="concept-4-negative-space-dark.svg" style="width:100%;height:auto;"></object>
+        </div>
+      </div>
+      <div class="symbol-row">
+        <div class="symbol-box">
+          <label>Symbol - Light</label>
+          <object type="image/svg+xml" data="concept-4-negative-space-symbol.svg" style="width:64px;height:64px;"></object>
+        </div>
+        <div class="symbol-box dark">
+          <label>Symbol - Dark</label>
+          <object type="image/svg+xml" data="concept-4-negative-space-symbol-dark.svg" style="width:64px;height:64px;"></object>
+        </div>
+      </div>
+      <p class="concept-description"><strong>Direction:</strong> Clever negative space — a verdigris paper rectangle with a nib-shaped cutout that forms the letter "I". An ink drop sits in the nib's reservoir. Represents the core metaphor: paper (the app) receiving ink (your thoughts). Works beautifully as a standalone symbol.</p>
+      <p class="concept-description"><strong>Best for:</strong> App icons, favicons, merchandise — the symbol tells the whole story without text. High memorability.</p>
+      <div class="tags">
+        <span class="tag">Clever</span>
+        <span class="tag">Symbolic</span>
+        <span class="tag">Memorable</span>
+        <span class="tag">Iconic</span>
+      </div>
+    </div>
+
+    <!-- Concept 5 -->
+    <div class="concept">
+      <div class="concept-header">
+        <div class="concept-number">5</div>
+        <div>
+          <div class="concept-title">Minimalist Continuous Line</div>
+          <div class="concept-tagline">Single unbroken stroke drawing the nib — flow of thought</div>
+        </div>
+      </div>
+      <div class="logo-display">
+        <div class="logo-variant">
+          <label>Primary - Light</label>
+          <object type="image/svg+xml" data="concept-5-minimalist-line.svg" style="width:100%;height:auto;"></object>
+        </div>
+        <div class="logo-variant dark">
+          <label>Primary - Dark</label>
+          <object type="image/svg+xml" data="concept-5-minimalist-line-dark.svg" style="width:100%;height:auto;"></object>
+        </div>
+      </div>
+      <div class="symbol-row">
+        <div class="symbol-box">
+          <label>Symbol - Light</label>
+          <object type="image/svg+xml" data="concept-5-minimalist-line-symbol.svg" style="width:64px;height:64px;"></object>
+        </div>
+        <div class="symbol-box dark">
+          <label>Symbol - Dark</label>
+          <object type="image/svg+xml" data="concept-5-minimalist-line-symbol-dark.svg" style="width:64px;height:64px;"></object>
+        </div>
+      </div>
+      <p class="concept-description"><strong>Direction:</strong> One continuous line draws the entire nib shape — starting at bottom left, up the side, across the top, down the slit, around the reservoir, ending in an ink drop. Represents the uninterrupted flow of journaling. Extremely clean, works at tiny sizes.</p>
+      <p class="concept-description"><strong>Best for:</strong> Minimalist aesthetic, digital-first brand, animation potential (line drawing on load), premium feel.</p>
+      <div class="tags">
+        <span class="tag">Minimalist</span>
+        <span class="tag">Flow</span>
+        <span class="tag">Animatable</span>
+        <span class="tag">Premium</span>
+      </div>
+    </div>
+
+    <!-- Concept 6 -->
+    <div class="concept">
+      <div class="concept-header">
+        <div class="concept-number">6</div>
+        <div>
+          <div class="concept-title">Calligraphic</div>
+          <div class="concept-tagline">Brush-stroke "I" with ink bleeds — personal, handwritten feel</div>
+        </div>
+      </div>
+      <div class="logo-display">
+        <div class="logo-variant">
+          <label>Primary - Light</label>
+          <object type="image/svg+xml" data="concept-6-calligraphic.svg" style="width:100%;height:auto;"></object>
+        </div>
+        <div class="logo-variant dark">
+          <label>Primary - Dark</label>
+          <object type="image/svg+xml" data="concept-6-calligraphic-dark.svg" style="width:100%;height:auto;"></object>
+        </div>
+      </div>
+      <div class="symbol-row">
+        <div class="symbol-box">
+          <label>Symbol - Light</label>
+          <object type="image/svg+xml" data="concept-6-calligraphic-symbol.svg" style="width:64px;height:64px;"></object>
+        </div>
+        <div class="symbol-box dark">
+          <label>Symbol - Dark</label>
+          <object type="image/svg+xml" data="concept-6-calligraphic-symbol-dark.svg" style="width:64px;height:64px;"></object>
+        </div>
+      </div>
+      <p class="concept-description"><strong>Direction:</strong> Organic brush calligraphy — varying stroke width, flared serifs, subtle ink bleeds and splatters. The wordmark uses italic Newsreader. Feels personal, human, imperfect — like handwriting in a journal. The symbol is a calligraphic "I" with ink texture.</p>
+      <p class="concept-description"><strong>Best for:</strong> Emphasizing the personal, intimate nature of journaling. Differentiates from clinical/tech apps. Warm, approachable.</p>
+      <div class="tags">
+        <span class="tag">Personal</span>
+        <span class="tag">Human</span>
+        <span class="tag">Warm</span>
+        <span class="tag">Artistic</span>
+      </div>
+    </div>
+
+    <!-- Concept 7 -->
+    <div class="concept">
+      <div class="concept-header">
+        <div class="concept-number">7</div>
+        <div>
+          <div class="concept-title">Geometric Modern</div>
+          <div class="concept-tagline">Abstract nib from rectangles and triangles — structured, digital</div>
+        </div>
+      </div>
+      <div class="logo-display">
+        <div class="logo-variant">
+          <label>Primary - Light</label>
+          <object type="image/svg+xml" data="concept-7-geometric-modern.svg" style="width:100%;height:auto;"></object>
+        </div>
+        <div class="logo-variant dark">
+          <label>Primary - Dark</label>
+          <object type="image/svg+xml" data="concept-7-geometric-modern-dark.svg" style="width:100%;height:auto;"></object>
+        </div>
+      </div>
+      <div class="symbol-row">
+        <div class="symbol-box">
+          <label>Symbol - Light</label>
+          <object type="image/svg+xml" data="concept-7-geometric-modern-symbol.svg" style="width:64px;height:64px;"></object>
+        </div>
+        <div class="symbol-box dark">
+          <label>Symbol - Dark</label>
+          <object type="image/svg+xml" data="concept-7-geometric-modern-symbol-dark.svg" style="width:64px;height:64px;"></object>
+        </div>
+      </div>
+      <p class="concept-description"><strong>Direction:</strong> Geometric construction — rectangle body, triangular tip, circular reservoir cutout, diamond ink drop. Clean, precise, scalable. The wordmark uses slightly heavier weight (500) and wider tagline tracking. Feels contemporary, app-native, trustworthy.</p>
+      <p class="concept-description"><strong>Best for:</strong> Tech-forward positioning, app store presence, alignment with modern UI design systems, small-size clarity.</p>
+      <div class="tags">
+        <span class="tag">Geometric</span>
+        <span class="tag">Digital-native</span>
+        <span class="tag">Scalable</span>
+        <span class="tag">Structured</span>
+      </div>
+    </div>
+
+    <p class="note">
+      All concepts use the InkWell brand colors: Verdigris (#3D7A6B light / #73C9B0 dark) for accents,
+      Ink (#0F0D0E) for primary text, Paper (#F5EFE8) for backgrounds.
+      Typography: Newsreader (serif) for display, Karla (sans) for UI.
+      <br><br>
+      Next steps: Select 2-3 directions to refine → Develop full logo system (primary, symbol, wordmark, favicon, animations) → Update brand guidelines.
+    </p>
+  </div>
+</body>
+</html>

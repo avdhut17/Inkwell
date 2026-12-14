@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="InkWell - Your private journaling companion">
+    <title>InkWell — Journal</title>
+    <link rel="icon" type="image/svg+xml" href="/static/logos/nib.svg">
+    <script nonce="{{ csp_nonce }}">
+        // Theme initialization - prevent flash
+        (function() {
+            try {
+                var theme = localStorage.getItem('theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
+    </script>
+    <style nonce="{{ csp_nonce }}">
+        @import url('/static/vendor/tailwind.css');
+        @import url('/static/app.css');
+    </style>
+</head>
+<body class="min-h-screen bg-ink text-paper font-sans">
+    <!-- Background texture -->
+    <div class="fixed inset-0 bg-[url('/static/vendor/paper-texture.png')] opacity-5 pointer-events-none" aria-hidden="true"></div>
+
+    <div class="min-h-screen flex flex-col" id="app">
+        <!-- Header -->
+        <header class="border-b border-well/50 px-4 md:px-6 py-3 flex flex-col md:flex-row items-start md:items-center justify-between gap-3" role="banner">
+            <div class="flex items-center gap-3">
+                <a href="/journal" class="flex items-center gap-2" aria-label="InkWell Home">
+                    <svg class="w-7 h-7 text-patina" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                        <path d="M4 28V4c0-1.1.9-2 2-2h16c1.1 0 2 .9 2 2v24c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M16 28V16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="16" cy="16" r="3" fill="currentColor"/>
+                    </svg>
+                    <span class="font-serif text-xl font-medium">InkWell</span>
+                </a>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-well/50 text-fog text-xs font-medium border border-well">
+                    Local
+                </span>
+            </div>
+
+            <!-- Themes -->
+            <nav id="themes-nav" class="flex flex-wrap gap-2 min-h-[24px]" aria-label="Recurring themes" role="navigation">
+                <span class="text-fog/50 text-xs uppercase tracking-wider self-center mr-2">Threads lately:</span>
+                <span id="themes-loading" class="text-fog/50 text-sm">Loading…</span>
+            </nav>
+
+            <div class="flex items-center gap-2">
+                <button type="button"
+                        id="theme-toggle"
+                        class="p-2 rounded-lg hover:bg-well/50 transition-colors"
+                        aria-label="Toggle theme"
+                        aria-pressed="false">
+                    <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                </button>
+                <a href="/" class="p-2 rounded-lg hover:bg-well/50 transition-colors text-fog/70 hover:text-paper" aria-label="Back to landing">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                    </svg>
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Journal Area -->
+        <main class="flex-1 overflow-auto px-4 md:px-6 py-6" id="journal-main" role="main">
+            <!-- Empty State -->
+            <section id="empty-state" class="max-w-3xl mx-auto text-center py-16 hidden" aria-labelledby="empty-title">
+                <h2 id="empty-title" class="font-serif text-3xl md:text-4xl font-light tracking-tight mb-4 animate-rise">First page.</h2>
+                <p class="text-fog mb-8 max-w-md mx-auto leading-relaxed">Start your journal. A local model will reflect back what it heard and ask one gentle question.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-w-2xl mx-auto" id="empty-starters">
+                    {% for starter in starters %}
+                    <button type="button"
+                            class="starter-btn px-5 py-4 rounded-xl border border-well/50 hover:border-patina/50 hover:bg-well/50 transition-all text-left group"
+                            data-starter="{{ starter }}">
+                        <span class="text-patina/50 font-medium mr-2 group-hover:text-patina transition-colors">{{ loop.index | roman }}</span>
+                        <span>{{ starter }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Journal Entries -->
+            <section id="entries-container" class="max-w-3xl mx-auto" aria-label="Journal entries">
+                <div id="entries-list" class="space-y-8">
+                    <!-- Entries rendered here by JS -->
+                </div>
+
+                <!-- Load more -->
+                <div id="load-more-container" class="text-center mt-8 hidden">
+                    <button type="button"
+                            id="load-more-btn"
+                            class="btn-secondary px-6 py-3"
+                            aria-label="Load more entries">
+                        Load more
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Composer -->
+        <footer class="border-t border-well/50 bg-ink/80 backdrop-blur-sm sticky bottom-0 z-10" role="contentinfo">
+            <form id="composer-form" class="max-w-3xl mx-auto px-4 md:px-6 py-4" novalidate>
+                <div class="flex flex-col gap-3">
+                    <div class="relative">
+                        <textarea id="composer-input"
+                                  name="content"
+                                  rows="3"
+                                  placeholder="What's on your mind?"
+                                  class="w-full bg-well/50 border border-well/50 focus:border-patina focus:ring-2 focus:ring-patina/20 rounded-xl px-4 py-3 text-paper placeholder-fog/50 resize-none transition-all font-sans text-base"
+                                  aria-label="Journal entry"
+                                  required></textarea>
+                        <div class="absolute bottom-2 right-2 flex items-center gap-1 text-xs text-fog/50" aria-hidden="true">
+                            <span id="char-count">0</span>
+                            <span>/12000</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="save-draft" checked class="sr-only peer">
+                                <span class="text-fog text-sm peer-checked:text-patina">Auto-save draft</span>
+                            </label>
+                            <span id="draft-status" class="text-fog/50 text-xs hidden" aria-live="polite">Draft saved</span>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button type="button"
+                                    id="submit-btn"
+                                    class="btn-primary px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    aria-label="Save entry">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                                </svg>
+                                Save
+                            </button>
+                            <button type="button"
+                                    id="retry-btn"
+                                    class="btn-secondary px-6 py-2.5 hidden"
+                                    aria-label="Ask for a reply">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                Ask for a reply
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </footer>
+    </div>
+
+    <!-- Crisis resources (always visible) -->
+    <div class="fixed bottom-4 right-4 z-50 md:static md:bottom-auto md:right-auto md:z-auto max-w-xs" aria-live="polite">
+        <details class="glass-pane rounded-xl p-3 border border-well/50">
+            <summary class="flex items-center gap-2 cursor-pointer text-fog text-xs font-medium select-none">
+                <svg class="w-4 h-4 text-ember" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                Crisis Resources
+            </summary>
+            <div class="mt-3 space-y-2 text-xs text-fog/80">
+                <p><strong>1800-599-0019</strong> — KIRAN Mental Health Helpline (Govt. of India, 24/7)</p>
+                <p><strong>+91 9152987821</strong> — iCall (TISS, 9am–11pm)</p>
+                <p><strong>+91 9999666555</strong> — Vandrevala Foundation (24/7)</p>
+                <p><strong>+91 9820466726</strong> — AASRA (24/7)</p>
+                <p><a href="https://findahelpline.com" target="_blank" rel="noopener" class="underline hover:text-patina">More helplines</a></p>
+            </div>
+        </details>
+    </div>
+
+    <!-- Edit Modal -->
+    <dialog id="edit-modal" class="glass-pane max-w-md w-full mx-auto rounded-2xl border border-well/50 p-6" aria-modal="true" aria-labelledby="edit-modal-title">
+        <form method="dialog" id="edit-form">
+            <h3 id="edit-modal-title" class="font-serif text-lg font-medium mb-4">Edit entry</h3>
+            <textarea id="edit-input"
+                      name="content"
+                      rows="6"
+                      class="w-full bg-well/50 border border-well/50 focus:border-patina focus:ring-2 focus:ring-patina/20 rounded-xl px-4 py-3 text-paper placeholder-fog/50 resize-none font-sans text-base mb-4"
+                      required></textarea>
+            <div class="flex justify-end gap-2">
+                <button type="button" value="cancel" class="btn-secondary" id="edit-cancel">Cancel</button>
+                <button type="submit" value="save" class="btn-primary" id="edit-save">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Delete Confirmation Modal -->
+    <dialog id="delete-modal" class="glass-pane max-w-sm w-full mx-auto rounded-2xl border border-well/50 p-6" aria-modal="true" aria-labelledby="delete-modal-title">
+        <h3 id="delete-modal-title" class="font-serif text-lg font-medium mb-2">Delete entry?</h3>
+        <p class="text-fog text-sm mb-4">This will also delete any reply. This cannot be undone.</p>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="btn-secondary" id="delete-cancel">Cancel</button>
+            <button type="button" class="btn-danger" id="delete-confirm">Delete</button>
+        </div>
+    </dialog>
+
+    <script nonce="{{ csp_nonce }}" src="/static/app.js"></script>
+</body>
+</html>

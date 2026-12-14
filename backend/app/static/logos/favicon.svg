@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <!-- InkWell Favicon — abyssal ground, flame ink drop -->
+  <rect width="32" height="32" rx="6" fill="#1B2632"/>
+  <path d="M16 10 Q16 6 12 6 Q8 6 8 10 Q8 14 10 18 Q12 22 14 20 Q16 22 18 20 Q20 18 22 14 Q22 10 18 10 Q16 10 16 10 Z" fill="#FFB162"/>
+</svg>

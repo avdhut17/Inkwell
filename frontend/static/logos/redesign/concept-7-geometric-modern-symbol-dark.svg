@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <!-- Concept 7 Symbol Dark: Geometric Modern -->
+  <rect x="6" y="8" width="36" height="24" rx="2" fill="#73C9B0"/>
+  <path d="M24 32 L8 42 L40 42 Z" fill="#73C9B0"/>
+  <circle cx="24" cy="20" r="6" fill="#0F0D0E"/>
+  <path d="M24 42 L20 46 L24 50 L28 46 Z" fill="#73C9B0" opacity="0.35"/>
+  <rect x="20" y="44" width="8" height="6" rx="1" fill="#73C9B0"/>
+</svg>

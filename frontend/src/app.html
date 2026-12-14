@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="InkWell - A private, local-first journaling companion">
+    <title>InkWell — Your Private Journal</title>
+    <link rel="icon" type="image/x-icon" href="/logos/favicon.ico">
+    <meta name="theme-color" id="theme-color" content="#1B2632">
+    <link rel="preload" href="/fonts/Newsreader-VariableFont_opsz,wght.ttf" as="font" type="font/ttf" crossorigin="anonymous">
+    <link rel="preload" href="/fonts/Karla-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin="anonymous">
+    <script>
+        // Theme initialization - prevent flash
+        (function() {
+            try {
+                var theme = localStorage.getItem('theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', theme);
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) {
+                    meta.setAttribute('content', theme === 'dark' ? '#1B2632' : '#EEE9DF');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    %sveltekit.head%
+</head>
+<body class="min-h-screen bg-page text-primary font-ui">
+    <!-- Background texture - subtle paper grain -->
+    <div class="fixed inset-0 opacity-5 pointer-events-none" aria-hidden="true" style="background-image: url('/vendor/paper-texture.svg'); background-repeat: repeat;"></div>
+    %sveltekit.body%
+</body>
+</html>

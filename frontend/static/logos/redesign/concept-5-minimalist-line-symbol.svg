@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <!-- Concept 5 Symbol: Minimalist Continuous Line -->
+  <path d="M8 40 V8 C8 4.7 10.7 2 13 2 H29 C32.3 2 35 4.7 35 8 V40 C35 43.3 32.3 46 29 46 H13 C9.7 46 7 43.3 7 40" stroke="#3D7A6B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M21 40 V24" stroke="#3D7A6B" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="21" cy="24" r="3" fill="#3D7A6B"/>
+  <path d="M21 40 Q21 44 24 46 Q21 44 18 46 Q21 44 21 40" fill="#3D7A6B" opacity="0.3"/>
+</svg>

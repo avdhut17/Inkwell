@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <!-- Concept 2 Symbol Dark: Quill + Ink Drop -->
+  <path d="M24 42 Q24 18 8 6 Q16 16 24 24 Q32 16 40 6 Q24 18 24 42" stroke="#73C9B0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M24 42 V24" stroke="#73C9B0" stroke-width="2" stroke-linecap="round"/>
+  <path d="M24 6c0-1.65 1.35-3 3-3s3 1.35 3 3-1.35 3-3 3-3-1.35-3-3z" fill="#73C9B0"/>
+  <path d="M22 30c0 1.38-1.12 2.5-2.5 2.5S17 31.38 17 30 18.12 27.5 19.5 27.5 22 28.62 22 30z" fill="#73C9B0" opacity="0.35"/>
+</svg>

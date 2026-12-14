@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <!-- Concept 4 Symbol Dark: Negative Space -->
+  <rect x="4" y="4" width="40" height="40" rx="4" fill="#73C9B0"/>
+  <path d="M18 12V8h12v4h-12zm-4 0v28h4V12h-4zm0 32v-4h20v4h-20z" fill="#0F0D0E"/>
+  <path d="M24 18c0-3.3 2.7-6 6-6s6 2.7 6 6-2.7 6-6 6-6-2.7-6-6zm0-2c2.2 0 4 1.8 4 4s-1.8 4-4 4-4-1.8-4-4 1.8-4 4-4z" fill="#73C9B0"/>
+</svg>

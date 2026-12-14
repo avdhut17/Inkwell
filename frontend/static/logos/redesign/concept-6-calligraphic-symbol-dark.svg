@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <!-- Concept 6 Symbol Dark: Calligraphic -->
+  <path d="M12 8 C12 4 16 1 24 1 C32 1 36 4 36 8 L36 40 C36 44 32 47 24 47 C16 47 12 44 12 40 Z" fill="#F5EFE8"/>
+  <path d="M8 8 C8 4 14 0 24 0 C34 0 40 4 40 8 L40 14 C40 15 36 17 30 17 C22 17 16 15 16 14 Z" fill="#F5EFE8"/>
+  <path d="M8 34 C8 38 14 42 24 42 C34 42 40 38 40 34 L40 30 C40 29 36 27 30 27 C22 27 16 29 16 30 Z" fill="#F5EFE8"/>
+  <circle cx="42" cy="10" r="2" fill="#73C9B0" opacity="0.5"/>
+  <circle cx="6" cy="38" r="1.5" fill="#73C9B0" opacity="0.4"/>
+  <ellipse cx="24" cy="5" rx="5" ry="1.5" fill="#73C9B0" opacity="0.3"/>
+</svg>
