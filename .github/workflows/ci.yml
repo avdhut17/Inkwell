@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: '24'
   # Must match the model name served by tests/e2e/stub-ollama.py.
   OLLAMA_MODEL: 'gemma3:4b'
 
