@@ -9,41 +9,44 @@
 
 :root {
   /* ==========================================================================
-     PALETTE — "MP072"
-     1. Primitive layer: the six colors, verbatim. Nothing below invents a hue.
+     PRIMITIVE PALETTE — Six core hues, verbatim. Nothing below invents a hue.
      ========================================================================== */
-  --pal-palladian: #EEE9DF;        /* 1 — lightest neutral */
-  --pal-oatmeal: #C9C1B1;          /* 2 — warm light neutral */
-  --pal-blue-fantastic: #2C3B4D;   /* 3 — dark slate blue */
-  --pal-burning-flame: #FFB162;    /* 4 — warm accent */
-  --pal-truffle-trouble: #A35139;  /* 5 — mid terracotta */
-  --pal-abyssal: #1B2632;          /* 6 — darkest neutral */
+  --pal-paper: #EEE9DF;          /* 1 — lightest neutral: warm page ground */
+  --pal-oatmeal: #C9C1B1;        /* 2 — warm light neutral: muted text, subtle borders */
+  --pal-graphite: #2C3B4D;       /* 3 — dark slate blue: secondary text, dark elevated */
+  --pal-flame: #FFB162;          /* 4 — warm accent: candlelight, primary action (dark mode) */
+  --pal-truffle: #A35139;        /* 5 — mid terracotta: warm accent, crisis, danger */
+  --pal-ink: #1B2632;            /* 6 — darkest neutral: primary text (light), page ground (dark) */
 
-  /* Derived tones — blends of palette pairs only, used where the review proved
-     a raw palette color cannot carry text. Ratios verified against WCAG 2.1. */
-  --pal-oatmeal-dim: #AFAA9E;    /* oatmeal→abyssal 85% | 6.62 on abyssal, 4.93 on blue */
-  --pal-blue-dim: #43505F;       /* blue→palladian 88%  | 6.80 on palladian, 4.60 on oatmeal */
-  --pal-flame-dim: #E89A6B;      /* flame→abyssal 60%   | 6.76 on abyssal, 5.04 on blue */
-  --pal-truffle-light: #D8A08A;  /* truffle→palladian   | 6.80 on abyssal, 5.06 on blue */
-  --pal-truffle-deep: #754237;   /* truffle→abyssal     | 6.70 on palladian, 4.53 on oatmeal */
-  --pal-truffle-shade: #8B4430;  /* truffle shadow, button hover only */
-  --pal-flame-hover: #FFC786;    /* flame highlight, button hover only */
-  --pal-blue-hover: #3B4D62;     /* blue highlight, button hover only */
+  /* ==========================================================================
+     DERIVED TONES — Blends of palette pairs only. Ratios verified WCAG 2.1.
+     ========================================================================== */
+  --pal-oatmeal-dim: #AFAA9E;    /* oatmeal→ink 85%       | 6.62 on ink, 4.93 on graphite */
+  --pal-graphite-dim: #43505F;   /* graphite→paper 88%    | 6.80 on paper, 4.60 on oatmeal */
+  --pal-flame-dim: #E89A6B;      /* flame→ink 60%         | 6.76 on ink, 5.04 on graphite */
+  --pal-truffle-light: #D8A08A;  /* truffle→paper         | 6.80 on ink, 5.06 on graphite */
+  --pal-truffle-deep: #754237;   /* truffle→ink           | 6.70 on paper, 4.53 on oatmeal */
+  --pal-truffle-shade: #8B4430;  /* truffle shadow (btn hover only) */
+  --pal-flame-hover: #FFC786;    /* flame highlight (btn hover only) */
+  --pal-graphite-hover: #3B4D62; /* graphite highlight (btn hover only) */
 
-  /* Legacy name aliases — every existing component keeps resolving */
-  --ink: var(--pal-abyssal);
-  --ink-soft: var(--pal-blue-fantastic);
-  --paper: var(--pal-palladian);
+  /* ==========================================================================
+     SEMANTIC ALIASES — Use these in components. Primitive names for documentation.
+     ========================================================================== */
+  /* Light mode semantics (defaults) */
+  --ink: var(--pal-ink);
+  --ink-soft: var(--pal-graphite);
+  --paper: var(--pal-paper);
   --paper-dark: var(--pal-oatmeal);
   --parchment: var(--pal-oatmeal);
-  --graphite: var(--pal-blue-fantastic);
-  --graphite-light: var(--pal-blue-dim);
-  --verdigris: var(--pal-burning-flame);
-  --verdigris-bright: var(--pal-burning-flame);
-  --verdigris-dim: var(--pal-truffle-trouble);
-  --sepia: var(--pal-truffle-trouble);
-  --sepia-bright: var(--pal-flame-dim);
-  --blood-ink: var(--pal-truffle-trouble);
+  --graphite: var(--pal-graphite);
+  --graphite-light: var(--pal-graphite-dim);
+  --flame: var(--pal-flame);
+  --flame-bright: var(--pal-flame);
+  --flame-dim: var(--pal-truffle);
+  --truffle: var(--pal-truffle);
+  --truffle-bright: var(--pal-flame-dim);
+  --blood-ink: var(--pal-truffle);
 
   /* Typography — one serif for reading, one sans for UI */
   --font-display: "Newsreader", Georgia, serif;      /* Journal text, headlines */
@@ -100,23 +103,23 @@
 
 /* Dark mode — ink on dark paper, not inverted light mode */
 [data-theme="dark"] {
-  /* Abyssal ground, Flame accent — the poster's dark application */
-  --bg-page: var(--pal-abyssal);
-  --bg-page-elevated: var(--pal-blue-fantastic);
+  /* Ink ground, Flame accent — the poster's dark application */
+  --bg-page: var(--pal-ink);
+  --bg-page-elevated: var(--pal-graphite);
   --bg-surface: rgba(44, 59, 77, 0.92);
-  --text-primary: var(--pal-palladian);      /* 12.67 on abyssal / 9.43 on blue */
-  --text-secondary: var(--pal-oatmeal);      /*  8.57 on abyssal / 6.38 on blue */
-  --text-muted: var(--pal-oatmeal-dim);      /*  6.62 on abyssal / 4.93 on blue */
+  --text-primary: var(--pal-paper);      /* 12.67 on ink / 9.43 on graphite */
+  --text-secondary: var(--pal-oatmeal);      /*  8.57 on ink / 6.38 on graphite */
+  --text-muted: var(--pal-oatmeal-dim);      /*  6.62 on ink / 4.93 on graphite */
   --border-subtle: rgba(201, 193, 177, 0.18);
   --border-strong: rgba(201, 193, 177, 0.55);
-  --border-focus: var(--pal-burning-flame);
-  --accent-primary: var(--pal-burning-flame); /* 8.55 on abyssal / 6.37 on blue */
+  --border-focus: var(--pal-flame);
+  --accent-primary: var(--pal-flame); /* 8.55 on ink / 6.37 on graphite */
   --accent-primary-hover: var(--pal-flame-hover);
-  --accent-warm: var(--pal-flame-dim);        /* 6.76 on abyssal / 5.04 on blue */
-  --accent-crisis: var(--pal-truffle-light);  /* 6.80 on abyssal / 5.06 on blue */
-  --crisis-fill: var(--pal-truffle-trouble);  /* surface only — 2.77 as text, never */
+  --accent-warm: var(--pal-flame-dim);        /* 6.76 on ink / 5.04 on graphite */
+  --accent-crisis: var(--pal-truffle-light);  /* 6.80 on ink / 5.06 on graphite */
+  --crisis-fill: var(--pal-truffle);  /* surface only — 2.77 as text, never */
   --crisis-fill-hover: var(--pal-truffle-shade);
-  --on-accent: var(--pal-abyssal);            /* 8.55 on flame */
+  --on-accent: var(--pal-ink);            /* 8.55 on flame */
   --accent-wash: rgba(255, 177, 98, 0.08);
   --accent-wash-strong: rgba(255, 177, 98, 0.18);
   --accent-border: rgba(255, 177, 98, 0.28);
@@ -127,23 +130,23 @@
 }
 
 [data-theme="light"] {
-  /* Palladian ground, Blue Fantastic accent — the poster's light application */
-  --bg-page: var(--pal-palladian);
+  /* Paper ground, Graphite accent — the poster's light application */
+  --bg-page: var(--pal-paper);
   --bg-page-elevated: var(--pal-oatmeal);
   --bg-surface: rgba(238, 233, 223, 0.92);
-  --text-primary: var(--pal-abyssal);        /* 12.67 on palladian / 8.57 on oatmeal */
-  --text-secondary: var(--pal-blue-fantastic); /* 9.43 on palladian / 6.38 on oatmeal */
-  --text-muted: var(--pal-blue-dim);         /*  6.80 on palladian / 4.60 on oatmeal */
+  --text-primary: var(--pal-ink);        /* 12.67 on paper / 8.57 on oatmeal */
+  --text-secondary: var(--pal-graphite); /* 9.43 on paper / 6.38 on oatmeal */
+  --text-muted: var(--pal-graphite-dim);         /*  6.80 on paper / 4.60 on oatmeal */
   --border-subtle: rgba(27, 38, 50, 0.14);
   --border-strong: rgba(27, 38, 50, 0.45);
-  --border-focus: var(--pal-truffle-trouble);
-  --accent-primary: var(--pal-blue-fantastic); /* 9.43 / 6.38 — safe on every surface */
-  --accent-primary-hover: var(--pal-blue-hover);
-  --accent-warm: var(--pal-truffle-trouble);   /* 4.58 on palladian, AA */
+  --border-focus: var(--pal-truffle);
+  --accent-primary: var(--pal-graphite); /* 9.43 / 6.38 — safe on every surface */
+  --accent-primary-hover: var(--pal-graphite-hover);
+  --accent-warm: var(--pal-truffle);   /* 4.58 on paper, AA */
   --accent-crisis: var(--pal-truffle-deep);    /* 6.70 / 4.53 */
-  --crisis-fill: var(--pal-truffle-trouble);   /* 4.58 with palladian label */
+  --crisis-fill: var(--pal-truffle);   /* 4.58 with paper label */
   --crisis-fill-hover: var(--pal-truffle-shade);
-  --on-accent: var(--pal-palladian);           /* 9.43 on blue */
+  --on-accent: var(--pal-paper);           /* 9.43 on graphite */
   --accent-wash: rgba(44, 59, 77, 0.06);
   --accent-wash-strong: rgba(44, 59, 77, 0.14);
   --accent-border: rgba(44, 59, 77, 0.24);

@@ -1,7 +1,7 @@
 import type { PageServerLoad } from './$types';
 
 // Backend URL for SSR (must match server.js proxy target)
-const BACKEND_URL = 'http://127.0.0.1:5001/api';
+const BACKEND_URL = 'http://127.0.0.1:5000/api';
 
 // SSR load function - fetches messages on server for consistent hydration
 export const load: PageServerLoad = async ({ url }) => {

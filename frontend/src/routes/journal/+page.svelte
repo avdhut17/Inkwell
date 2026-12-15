@@ -136,7 +136,7 @@
               id="search-input"
               type="search"
               class="input-field pl-10 pr-4"
-              placeholder="Search entries and replies…"
+              placeholder="Search your journal…"
               bind:value={$searchStore}
             />
           </div>

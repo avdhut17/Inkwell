@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     app_name: str = "InkWell"
     debug: bool = False
     host: str = "127.0.0.1"
-    port: int = 5001
+    port: int = 5000
 
     # Database - stored in LOCALAPPDATA outside synced folders
     database_url: str = Field(

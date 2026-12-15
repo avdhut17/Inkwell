@@ -71,6 +71,14 @@ yarn-error.log*
 htmlcov/
 .pytest_cache/
 .coverage.*
+playwright-report/
+test-results/
+*.lcov
+
+# Frontend test config (generated)
+frontend/playwright.config.ts
+frontend/vitest.config.ts
+frontend/tests/
 
 # Database (local data - never commit)
 *.db

@@ -93,7 +93,7 @@
     </div>
     <!-- Crisis resources -->
     <div class="max-w-4xl mx-auto mt-4 pt-4 border-t border-subtle text-xs text-muted">
-      <p><strong>Crisis resources (India):</strong> KIRAN 1800-599-0019 (24/7) • iCall +91 9152987821 • Vandrevala Foundation +91 9999666555 • <a href="https://findahelpline.com" target="_blank" rel="noopener" class="underline hover:text-accent">findahelpline.com</a></p>
+      <p><strong>If you need help (India):</strong> KIRAN 1800-599-0019 (24/7) • iCall +91 9152987821 • Vandrevala Foundation +91 9999666555 • <a href="https://findahelpline.com" target="_blank" rel="noopener" class="underline hover:text-accent">findahelpline.com</a></p>
     </div>
   </footer>
 </main>

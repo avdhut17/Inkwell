@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select, delete
 from sqlalchemy.exc import IntegrityError
 from sse_starlette.sse import EventSourceResponse
@@ -51,6 +52,15 @@ app = FastAPI(
 # Security middleware (order matters: CSP first, then CSRF)
 app.add_middleware(CSPMiddleware, nonce_length=settings.csp_nonce_length)
 app.add_middleware(CSRFMiddleware, allowed_origins=settings.cors_origins)
+
+# CORS middleware (after CSRF, before compression)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
+)
 
 # Compression middleware (after security headers)
 app.add_middleware(GZipMiddleware, minimum_size=500)

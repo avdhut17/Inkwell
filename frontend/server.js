@@ -16,7 +16,7 @@ const __dirname = dirname(__filename);
 // Import the built SvelteKit app
 import { handler } from './build/handler.js';
 
-const BACKEND_URL = 'http://127.0.0.1:5001';
+const BACKEND_URL = 'http://127.0.0.1:5000';
 const FRONTEND_PORT = 3000;
 
 // Create proxy middleware for API routes
