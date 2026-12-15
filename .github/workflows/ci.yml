@@ -8,7 +8,8 @@ on:
 
 env:
   NODE_VERSION: '20'
-  OLLAMA_MODEL: 'phi3:3.8b'
+  # Must match the model name served by tests/e2e/stub-ollama.py.
+  OLLAMA_MODEL: 'gemma3:4b'
 
 jobs:
   lint-and-typecheck:
@@ -40,7 +41,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
       - run: npm ci --legacy-peer-deps
-      - run: npm run test:unit -- --run
+      - run: npm run test:unit
       - name: Upload coverage
         uses: actions/upload-artifact@v4
         if: always()
@@ -78,18 +79,17 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install backend deps
         run: |
           cd ../backend
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
           pip install ollama
-      - name: Start backend
-        run: |
-          cd ../backend
-          python -m uvicorn app.main:app --host 0.0.0.0 --port 5000 &
-          sleep 10
-          curl -f http://localhost:5000/api/health
+      # No manual backend start: playwright.config.ts webServer launches
+      # the Ollama stub, the backend (OLLAMA_HOST -> stub), and vite dev.
       - run: npm ci --legacy-peer-deps
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

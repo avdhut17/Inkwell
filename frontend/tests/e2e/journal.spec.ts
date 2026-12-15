@@ -14,7 +14,7 @@ test.describe('Journal flows', () => {
         for (const msg of msgs) {
           await fetch(`http://localhost:5000/api/messages/${msg.id}`, { method: 'DELETE' });
         }
-      } catch {}
+      } catch { /* best-effort cleanup */ }
     });
     // Reload so the client store drops the just-deleted messages instead
     // of carrying stale entries into the next test.

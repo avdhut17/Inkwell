@@ -36,7 +36,7 @@ describe('settingsStore', () => {
   });
 
   it('toggles theme', () => {
-    let currentTheme = 'dark';
+    const currentTheme = 'dark';
     const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
     expect(newTheme).toBe('light');
   });
@@ -51,7 +51,7 @@ describe('settingsStore', () => {
     const originalSetItem = localStorage.setItem;
     localStorage.setItem = () => { throw new Error('Quota exceeded'); };
     expect(() => {
-      try { localStorage.setItem('theme', 'light'); } catch {}
+      try { localStorage.setItem('theme', 'light'); } catch { /* expected: quota error is swallowed by design */ }
     }).not.toThrow();
     localStorage.setItem = originalSetItem;
   });

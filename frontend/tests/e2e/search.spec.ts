@@ -11,7 +11,7 @@ test.describe('Search', () => {
         for (const msg of msgs) {
           await fetch(`http://localhost:5000/api/messages/${msg.id}`, { method: 'DELETE' });
         }
-      } catch {}
+      } catch { /* best-effort cleanup */ }
     });
     
     // Create test entries via backend API
