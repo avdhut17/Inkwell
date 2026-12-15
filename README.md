@@ -6,6 +6,13 @@ A private, local-first journaling companion. You write; a local LLM reflects bac
 
 > "A quiet, single-user journaling companion. You write; a local model reflects back what it heard and asks one gentle question. Nothing leaves the machine — no API key, no cloud account, no terms page."
 
+## Status at a Glance
+
+- **What works now:** Journaling with local LLM reflection, search/edit/export, model picker and health check, backend and frontend tests, and CI.
+- **Why it matters:** Your entries never leave your machine — no accounts, cloud sync, or telemetry.
+- **How to run it:** Follow [Quick Start](#quick-start) below; you need Python 3.11+, Node 20+, and Ollama.
+- **What's next:** A quality audit, then the prioritised feature ideas under discussion.
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -81,12 +88,14 @@ Then open: **http://127.0.0.1:5173/journal**
 - **Security** — CSP with per-request nonces, CSRF protection, security headers
 - **Dark/Light Mode** — Persisted, respects system preference
 - **Accessibility** — Semantic HTML, ARIA, keyboard navigation, reduced motion
+- **Model Picker & Health Check** — List and pull Ollama models in settings (`GET /api/models`, `POST /api/models/pull`); backend health at `GET /api/health`
+- **Tests & CI** — pytest (backend), Vitest unit/component and Playwright E2E (frontend), GitHub Actions lint/typecheck/unit/build/E2E (`.github/workflows/ci.yml`)
 
 ### Roadmap
-- [ ] Prebuilt CSS + CSP (remove runtime Tailwind)
-- [ ] Git init, pinned deps, pyproject.toml, CI/CD
-- [ ] Model health check, model picker, modern default model
-- [ ] E2E tests (Playwright)
+- [x] Git repo, dependencies declared in `backend/pyproject.toml`, CI/CD
+- [x] Model health check and model picker
+- [x] Frontend unit tests (Vitest) and E2E tests (Playwright)
+- [ ] Prebuilt CSS + CSP tightening (Tailwind already compiles via `@tailwind` directives in `app.css`, not a runtime CDN)
 - [ ] Quality audit
 
 ## Project Structure
@@ -167,8 +176,10 @@ pytest -q
 **Frontend:**
 ```bash
 cd frontend
-npm run check  # TypeScript + Svelte check
-npm run lint   # ESLint
+npm run check      # TypeScript + Svelte check
+npm run lint       # ESLint
+npm run test:unit  # Vitest unit/component tests
+npm run test:e2e   # Playwright end-to-end tests (needs the backend running)
 ```
 
 ## Privacy
