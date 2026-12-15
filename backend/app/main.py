@@ -143,8 +143,9 @@ async def list_messages(
     query = select(Message).order_by(Message.created_at.desc())
 
     if q:
-        search_term = f"%{q}%"
-        query = query.where(Message.content.ilike(search_term))
+        # Escape LIKE wildcards so searching for "100%" or "a_b" matches literally
+        escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.where(Message.content.ilike(f"%{escaped}%", escape="\\"))
 
     query = query.offset(offset).limit(limit)
     messages = db.exec(query).all()

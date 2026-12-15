@@ -56,11 +56,6 @@ vi.mock('$lib/stores/journal', () => ({
     return msgDate.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
   },
   formatTime: (dt: string) => new Date(dt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true }),
-  escapeHtml: (text: string) => {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  },
   setSearch: vi.fn((q) => { mockSearch.set(q); }),
   openEdit: vi.fn((id) => { mockEditing.set(id); }),
   closeEdit: vi.fn(() => { mockEditing.set(null); }),
@@ -74,7 +69,7 @@ import {
   userMessagesStore, lastUserMessageStore,
   loadMessages, loadThemes, createMessage, updateMessage, deleteMessage,
   streamReply, retryReply, clearComposer, saveDraft, loadDraft,
-  formatDateGroup, formatTime, escapeHtml,
+  formatDateGroup, formatTime,
   setSearch, openEdit, closeEdit, openDelete, closeDelete,
 } from '$lib/stores/journal';
 
@@ -115,16 +110,6 @@ describe('journal store', () => {
       expect(result).toMatch(/^\d{1,2}:\d{2} (AM|PM|am|pm)$/);
     });
 
-    it('escapeHtml escapes special characters', () => {
-      expect(escapeHtml('<script>alert(1)</script>')).toBe('&lt;script&gt;alert(1)&lt;/script&gt;');
-      // jsdom's innerHTML doesn't escape quotes by default, test what actually works
-      const escapedQuotes = escapeHtml('"quotes"');
-      expect(escapedQuotes).toContain('quotes');
-      // Single quotes may or may not be escaped depending on implementation
-      const escapedSingle = escapeHtml("'single'");
-      expect(escapedSingle).toContain('single');
-      expect(escapeHtml('&amp;')).toBe('&amp;amp;');
-    });
   });
 
   describe('actions', () => {

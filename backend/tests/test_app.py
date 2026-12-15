@@ -81,6 +81,19 @@ class TestMessages:
         assert len(data) == 2
         assert all("work" in m["content"].lower() for m in data)
 
+    def test_list_messages_search_escapes_wildcards(self, client, db_session):
+        # "100%" must match only the literal text, not act as a LIKE wildcard
+        db_session.add_all([
+            Message(role="user", content="I ran 100% today"),
+            Message(role="user", content="I gave it 100 percent effort"),
+        ])
+        db_session.commit()
+
+        response = client.get("/api/messages", params={"q": "100%"})
+        assert response.status_code == 200
+        contents = [m["content"] for m in response.json()]
+        assert contents == ["I ran 100% today"]
+
     def test_list_messages_pagination(self, client, sample_messages):
         response = client.get("/api/messages?limit=2&offset=0")
         assert response.status_code == 200

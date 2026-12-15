@@ -313,7 +313,7 @@
                 </button>
               </div>
             </header>
-            <div class="message-content prose prose-sm max-w-none text-fog/90" style="font-style: italic; border-left: 2px solid var(--color-patina); padding-left: 0.75rem; margin-left: 0.5rem;">
+            <div class="message-content prose prose-sm max-w-none text-fog/90 reply-quote">
               ${escapeHtml(reply.content)}
             </div>
           </div>

@@ -69,20 +69,6 @@ export function formatTime(dt: string | Date): string {
   return new Date(dt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true });
 }
 
-export function escapeHtml(text: string): string {
-  if (typeof document === 'undefined') {
-    return text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
-  }
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
-
 // ==================== Actions ====================
 const PAGE_SIZE = 50;
 

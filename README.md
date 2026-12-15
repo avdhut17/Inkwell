@@ -112,7 +112,7 @@ inkwell/
 │   │   ├── security.py        # CSP, CSRF, security headers
 │   │   ├── config.py          # Pydantic Settings
 │   │   ├── database.py        # Engine, session, migrations
-│   │   └── templates/         # Jinja2 templates (fallback SSR)
+│   │   └── templates/         # Jinja2 fallback UI (no-Node mode; the real app is ../frontend)
 │   ├── tests/                 # pytest tests
 │   ├── pyproject.toml
 │   └── requirements*.txt
@@ -146,7 +146,7 @@ inkwell/
 |----------|---------|-------------|
 | `OLLAMA_MODEL` | `gemma3:4b` | Which local model generates replies |
 | `OLLAMA_HOST` | `http://127.0.0.1:11434` | Ollama server address |
-| `DATABASE_URL` | `sqlite:///%LOCALAPPDATA%/InkWell/inkwell.db` | Journal database location |
+| `DATABASE_URL` | auto: `%LOCALAPPDATA%/InkWell/inkwell.db` (Windows) or `~/.local/share/InkWell/inkwell.db` (else) | Journal database location |
 | `MAX_HISTORY_MESSAGES` | `40` | Messages sent to model for context |
 | `THEME_THRESHOLD` | `2` | Minimum occurrences for recurring theme |
 
@@ -178,7 +178,7 @@ cd frontend
 npm run check      # TypeScript + Svelte check
 npm run lint       # ESLint
 npm run test:unit  # Vitest unit/component tests
-npm run test:e2e   # Playwright end-to-end tests (needs the backend running)
+npm run test:e2e   # Playwright E2E — launches a stub Ollama, the backend (isolated throwaway DB) and the dev server
 ```
 
 ## Privacy

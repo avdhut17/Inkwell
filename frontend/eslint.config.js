@@ -42,11 +42,6 @@ export default [
         parser: tsParser,
       },
     },
-    rules: {
-      // Intentional: {@html} is only fed escapeHtml() output.
-      'svelte/no-at-html-tags': 'off',
-      'svelte/no-at-html': 'off',
-    },
   },
   {
     rules: {

@@ -1,5 +1,13 @@
 /* InkWell Custom Styles - Animations, Glassmorphism, Scrollbars, Typography */
 
+/* AI reply body inside a user entry (kept out of inline styles so CSP style-src 'self' holds) */
+.reply-quote {
+  font-style: italic;
+  border-left: 2px solid var(--color-patina);
+  padding-left: 0.75rem;
+  margin-left: 0.5rem;
+}
+
 /* Custom scrollbar for journal entries */
 .entries-scroll::-webkit-scrollbar {
   width: 6px;
