@@ -101,7 +101,6 @@
           class="modal-tab font-ui text-sm font-medium px-3 py-2 rounded-lg transition-colors"
           id="tab-models"
           aria-controls="panel-models"
-          style="color: var(--text-secondary); background: transparent; border: none;"
         >
           Models
         </button>
@@ -109,7 +108,7 @@
 
       <div class="modal-panel" role="tabpanel" aria-labelledby="tab-models">
         <!-- Current Model -->
-        <div class="current-model-section mb-6 p-4 rounded-xl" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+        <div class="current-model-section mb-6 p-4">
           <label class="block font-ui text-xs font-semibold tracking-[0.02em] text-secondary mb-2" for="current-model-badge">Current Model</label>
           <div class="current-model-badge flex items-center gap-2" id="current-model-badge">
             {#if $currentModelStore}
@@ -129,8 +128,7 @@
             {#each $availableModelsStore as model}
             <button
               type="button"
-              class="model-card relative p-4 rounded-xl transition-all duration-200 text-left flex flex-col gap-2"
-              style="background: var(--bg-surface); border: 1px solid var(--border-subtle);"
+              class="model-card relative p-4 transition-all duration-200 text-left flex flex-col gap-2"
               on:click={() => handleModelChange(model.name)}
               aria-pressed={model.name === $currentModelStore}
             >
@@ -141,7 +139,7 @@
               <p class="model-desc text-xs text-secondary leading-relaxed">{getModelDescription(model)}</p>
               <p class="model-size font-mono text-xs text-muted">{formatModelSize(model.size)}</p>
               {#if model.name === $currentModelStore}
-              <svg class="model-check absolute top-4 right-4 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--accent-primary);">
+              <svg class="model-check absolute top-4 right-4 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
               </svg>
               {/if}
@@ -156,7 +154,7 @@
           <h3 class="font-ui text-xs font-semibold tracking-[0.02em] text-secondary mb-3">Pull a Model</h3>
           <p class="text-xs text-muted mb-3">
             Type the model name from ollama.com/library, for example
-            <code class="font-mono text-xs" style="background: var(--bg-page-elevated); padding: 0.125rem 0.375rem; border-radius: var(--radius-sm);">llama3.2:3b</code>. It downloads to your machine.
+            <code class="inline-code font-mono text-xs">llama3.2:3b</code>. It downloads to your machine.
           </p>
           <form class="pull-form flex gap-2 items-center" on:submit|preventDefault={() => handlePullModel(pullName)}>
             <input
@@ -173,8 +171,8 @@
               disabled={!pullName.trim() || $pullingModelStore !== null}
             >
               {#if $pullingModelStore}
-                <span class="pull-progress flex items-center gap-2 text-sm" style="color: var(--on-accent);">
-                  <span class="spinner-sm w-4 h-4" style="border: 2px solid transparent; border-top-color: currentColor; border-radius: 50%; animation: spin 0.8s linear infinite;"></span>
+                <span class="pull-progress flex items-center gap-2 text-sm">
+                  <span class="spinner-sm w-4 h-4"></span>
                   <span>{$pullProgressStore}</span>
                 </span>
               {:else}
@@ -183,7 +181,7 @@
             </button>
           </form>
           {#if $pullErrorStore}
-            <p class="text-xs mt-2" style="color: var(--accent-crisis);" role="alert">{$pullErrorStore}</p>
+            <p class="text-xs mt-2 text-crisis" role="alert">{$pullErrorStore}</p>
           {/if}
         </section>
 
@@ -211,7 +209,7 @@
   .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(15, 13, 14, 0.7);
+    background: var(--dialog-overlay-bg);
     backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
@@ -224,14 +222,32 @@
   .modal-container {
     display: flex;
     flex-direction: column;
-    max-height: 90vh;
+    max-height: var(--dialog-max-height);
     animation: page-turn-in 0.35s ease-out;
     overflow: hidden;
   }
 
+  .modal-tab {
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+  }
+
   .modal-tab:hover {
     color: var(--text-primary);
-    background: var(--bg-page-elevated);
+    background: var(--button-ghost-bg-hover);
+  }
+
+  .current-model-section {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--card-radius);
+  }
+
+  .model-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--card-radius);
   }
 
   .model-card:hover {
@@ -240,8 +256,25 @@
   }
 
   .model-card:focus-visible {
-    outline: 2px solid var(--accent-primary);
-    outline-offset: 2px;
+    outline: var(--focus-width) solid var(--accent-primary);
+    outline-offset: var(--focus-offset);
+  }
+
+  .model-check {
+    color: var(--accent-primary);
+  }
+
+  .inline-code {
+    background: var(--card-bg-elevated);
+    padding: 0.125rem 0.375rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .spinner-sm {
+    border: 2px solid transparent;
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
   }
 
   @keyframes spin {
