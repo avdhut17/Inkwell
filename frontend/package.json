@@ -9,6 +9,7 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "lint": "eslint .",
+    "tokens:export": "node scripts/export-design-tokens.mjs",
     "format": "prettier --write .",
     "test:unit": "svelte-kit sync && vitest run",
     "test:unit:watch": "vitest",

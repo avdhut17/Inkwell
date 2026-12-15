@@ -23,7 +23,7 @@ export default [
   {
     // App code runs in both browser (Svelte) and Node (server.js, config
     // files, tests); the old .eslintrc declared browser+node+es2022 envs.
-    files: ['**/*.{js,ts,svelte}'],
+    files: ['**/*.{js,mjs,ts,svelte}'],
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },
     },
