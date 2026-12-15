@@ -2,8 +2,8 @@
 title InkWell - All Services
 cd /d "%~dp0"
 
-echo Starting InkWell Backend on port 5001...
-start "InkWell Backend" cmd /k "cd /d "%~dp0\backend" && python -m uvicorn app.main:app --host 127.0.0.1 --port 5001"
+echo Starting InkWell Backend on port 5000...
+start "InkWell Backend" cmd /k "cd /d "%~dp0\backend" && python -m uvicorn app.main:app --host 127.0.0.1 --port 5000"
 
 echo Waiting for backend to start...
 timeout /t 5 >nul
@@ -16,7 +16,7 @@ echo ========================================
 echo InkWell is starting up!
 echo.
 echo Frontend (Journal UI):  http://127.0.0.1:3000
-echo Backend API:            http://127.0.0.1:5001
+echo Backend API:            http://127.0.0.1:5000
 echo.
 echo Two console windows will open - keep them running.
 echo Close them to stop the services.

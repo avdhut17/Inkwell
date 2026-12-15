@@ -11,9 +11,9 @@ echo Verifying dependencies...
 "%PY%" check_deps.py
 if errorlevel 1 goto :fail
 
-echo Starting InkWell backend on http://127.0.0.1:5001 ...
+echo Starting InkWell backend on http://127.0.0.1:5000 ...
 echo (Ctrl+C to stop)
-"%PY%" -m uvicorn app.main:app --host 127.0.0.1 --port 5001
+"%PY%" -m uvicorn app.main:app --host 127.0.0.1 --port 5000
 goto :eof
 
 :fail
