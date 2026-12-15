@@ -21,6 +21,7 @@ test.describe('Search', () => {
       await fetch('http://localhost:5000/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'user', content: 'Work project deadline' }) });
     });
     await page.reload();
+    await page.waitForLoadState('networkidle');
   });
 
   test('filters entries by query', async ({ page }) => {

@@ -3,6 +3,9 @@ import { test, expect } from './fixtures/backend';
 test.describe('Journal flows', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/journal');
+    // Interactions before hydration are wiped by Svelte's initial render
+    // (controlled inputs reset to store state), so wait for the page to settle.
+    await page.waitForLoadState('networkidle');
     // Clear any existing messages via API
     await page.evaluate(async () => {
       try {
@@ -13,6 +16,10 @@ test.describe('Journal flows', () => {
         }
       } catch {}
     });
+    // Reload so the client store drops the just-deleted messages instead
+    // of carrying stale entries into the next test.
+    await page.reload();
+    await page.waitForLoadState('networkidle');
   });
 
   test('write entry → stream AI reply → verify reply appears', async ({ page }) => {
@@ -74,12 +81,15 @@ test.describe('Journal flows', () => {
     await page.click('button:has-text("Save")');
     await expect(page.locator('.reply-container').first()).toBeVisible({ timeout: 30000 });
 
-    // Click retry
-    await page.click('.message-user .btn-ghost[aria-label="Ask for a reply"]');
+    // The retry ("Ask for a reply") button only renders when the entry has
+    // no reply yet, so delete the existing reply first.
+    await page.click('.reply-container .btn-ghost[aria-label="Delete reply"]');
     await expect(page.locator('dialog[open]')).toBeVisible();
-    await page.click('dialog button:has-text("Delete")'); // Confirm delete existing
+    await page.click('dialog button:has-text("Delete")'); // Confirm delete reply
+    await expect(page.locator('.reply-container')).toHaveCount(0);
 
-    // Wait for new reply
+    // Retry generates a fresh reply
+    await page.click('.message-user .btn-ghost[aria-label="Ask for a reply"]');
     await expect(page.locator('.reply-container').first()).toBeVisible({ timeout: 30000 });
   });
 });

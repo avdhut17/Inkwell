@@ -16,6 +16,7 @@ vi.mock('$lib/stores/journal', async () => {
 });
 
 import { apiRequest, apiStream } from '$lib/stores/journal';
+import { apiRequest as httpApiRequest } from '$lib/api';
 
 describe('api client', () => {
   beforeEach(() => {
@@ -62,6 +63,13 @@ describe('api client', () => {
     (apiRequest as any).mockRejectedValue(new Error('Content cannot be empty'));
     await expect(apiRequest('/messages', { method: 'POST', body: JSON.stringify({ role: 'user', content: '' }) }))
       .rejects.toThrow('Content cannot be empty');
+  });
+
+  it('real apiRequest resolves undefined on 204 No Content (DELETE)', async () => {
+    server.use(
+      http.delete(`${API_BASE}/messages/1`, () => new HttpResponse(null, { status: 204 }))
+    );
+    await expect(httpApiRequest('/messages/1', { method: 'DELETE' })).resolves.toBeUndefined();
   });
 
   it('apiRequest throws on 5xx', async () => {
