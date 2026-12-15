@@ -6,19 +6,19 @@ test.describe('Search', () => {
     // Clear and seed via backend API
     await page.evaluate(async () => {
       try {
-        const res = await fetch('http://localhost:5000/api/messages');
+        const res = await fetch('/api/messages');
         const msgs = await res.json();
         for (const msg of msgs) {
-          await fetch(`http://localhost:5000/api/messages/${msg.id}`, { method: 'DELETE' });
+          await fetch(`/api/messages/${msg.id}`, { method: 'DELETE' });
         }
       } catch { /* best-effort cleanup */ }
     });
     
     // Create test entries via backend API
     await page.evaluate(async () => {
-      await fetch('http://localhost:5000/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'user', content: 'Work meeting was stressful' }) });
-      await fetch('http://localhost:5000/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'user', content: 'Good sleep last night' }) });
-      await fetch('http://localhost:5000/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'user', content: 'Work project deadline' }) });
+      await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'user', content: 'Work meeting was stressful' }) });
+      await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'user', content: 'Good sleep last night' }) });
+      await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'user', content: 'Work project deadline' }) });
     });
     await page.reload();
     await page.waitForLoadState('networkidle');

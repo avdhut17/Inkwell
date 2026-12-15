@@ -81,7 +81,7 @@
     },
 
     async stream(path, onChunk, onDone, onError) {
-      const res = await fetch(this.base + path);
+      const res = await fetch(this.base + path, { method: 'POST' });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: res.statusText }));
         onError(new Error(err.detail || `HTTP ${res.status}`));
@@ -91,6 +91,7 @@
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      let lastData = '';
 
       while (true) {
         const { done, value } = await reader.read();
@@ -104,6 +105,7 @@
         for (const line of lines) {
           if (line.startsWith('data: ')) {
             const data = line.slice(6);
+            lastData = data;
             if (data === '[DONE]') {
               onDone();
               return;
@@ -111,6 +113,9 @@
             onChunk(data);
           } else if (line.startsWith('event: done')) {
             onDone();
+            return;
+          } else if (line.startsWith('event: error')) {
+            onError(new Error(lastData || 'Stream failed'));
             return;
           }
         }

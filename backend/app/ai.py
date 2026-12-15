@@ -7,6 +7,15 @@ from app.models import Message, THEME_LABELS
 logger = logging.getLogger(__name__)
 
 
+class OllamaError(Exception):
+    """Raised when Ollama cannot produce a reply (unreachable, missing model, bad response).
+
+    Callers must treat this as "no reply was produced" and must not save any
+    partial or fallback text as an assistant message.
+    """
+
+
+
 SYSTEM_PROMPT = """You are a quiet journaling companion. Your role is to listen, reflect, and ask one gentle question.
 
 Guidelines:
@@ -105,7 +114,11 @@ class OllamaClient:
         themes: list[str],
         model: str | None = None,
     ):
-        """Stream a reply from Ollama."""
+        """Stream a reply from Ollama.
+
+        Yields content chunks. Raises OllamaError if no reply can be produced;
+        callers must not persist partial or fallback text as an assistant message.
+        """
         messages = self._build_messages(history, themes)
         use_model = model or self._model
 
@@ -138,30 +151,29 @@ class OllamaClient:
 
         except ollama.ResponseError as e:
             if "not found" in str(e).lower():
-                yield f"Model '{use_model}' not found. Run: `ollama pull {use_model}`"
-            else:
-                logger.error("Ollama response error: %s", e)
-                yield "The model returned an error. Check the server logs for details."
+                raise OllamaError(f"Model '{use_model}' not found. Run: `ollama pull {use_model}`") from e
+            logger.error("Ollama response error: %s", e)
+            raise OllamaError("The model returned an error. Check the server logs for details.") from e
         except Exception as e:
             if "not found" in str(e).lower():
-                yield f"Model '{use_model}' not found. Run: `ollama pull {use_model}`"
-            else:
-                logger.exception("Could not reach Ollama at %s", self.settings.ollama_host)
-                yield "Could not reach Ollama. Is it running? Check the server logs for details."
+                raise OllamaError(f"Model '{use_model}' not found. Run: `ollama pull {use_model}`") from e
+            logger.exception("Could not reach Ollama at %s", self.settings.ollama_host)
+            raise OllamaError("Could not reach Ollama. Is it running? Check the server logs for details.") from e
 
 
 # Singleton instance (uses default model from settings)
 _ollama_client: OllamaClient | None = None
 
 
-def get_ollama_client(model: str | None = None) -> OllamaClient:
-    """Get or create Ollama client singleton.
+def get_ollama_client() -> OllamaClient:
+    """Get or create the shared Ollama client singleton.
 
     The client holds only the host connection, so one instance is enough for
-    every model; callers pass the model they want on each call. The `model`
-    parameter is accepted for the default a new client would use.
+    every model; callers pass the model they want on each call. Takes no
+    arguments so it can be used as a FastAPI dependency (and overridden in
+    tests via app.dependency_overrides).
     """
     global _ollama_client
     if _ollama_client is None:
-        _ollama_client = OllamaClient(model=model)
+        _ollama_client = OllamaClient()
     return _ollama_client

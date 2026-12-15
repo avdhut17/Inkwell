@@ -95,12 +95,18 @@ class TestSettingsAPI:
         assert res.json()["ollama_model"] == "gemma3:4b"
 
     def test_models_lists_only_what_ollama_has(self, client):
+        from app.ai import get_ollama_client
+        from app.main import app
+
         mock_client = MagicMock()
         mock_client.list_models = AsyncMock(return_value=[
             {"name": "gemma3:4b", "size": 1234, "digest": "abc", "details": None},
         ])
-        with patch("app.main.get_ollama_client", return_value=mock_client):
+        app.dependency_overrides[get_ollama_client] = lambda: mock_client
+        try:
             res = client.get("/api/models")
+        finally:
+            app.dependency_overrides.pop(get_ollama_client, None)
 
         assert res.status_code == 200
         data = res.json()
@@ -115,8 +121,14 @@ class TestSettingsAPI:
             {"name": "gemma3:4b", "size": 1, "digest": "abc",
              "details": MagicMock(model_dump=MagicMock(return_value={"family": "gemma3"}))},
         ])
-        with patch("app.main.get_ollama_client", return_value=mock_client):
+        from app.ai import get_ollama_client
+        from app.main import app
+
+        app.dependency_overrides[get_ollama_client] = lambda: mock_client
+        try:
             res = client.get("/api/models")
+        finally:
+            app.dependency_overrides.pop(get_ollama_client, None)
         assert res.status_code == 200
         by_name = {m["name"]: m for m in res.json()}
         assert by_name["gemma3:4b"]["details"]["family"] == "gemma3"
@@ -150,14 +162,14 @@ class TestModelOverride:
             client = OllamaClient()
         assert client.model == "gemma3:4b"
 
-    def test_one_client_is_reused_across_models(self):
-        """Changing the model must not throw away the shared client."""
+    def test_one_client_is_reused_across_calls(self):
+        """Repeat calls share the singleton client."""
         import app.ai as ai
         ai._ollama_client = None
         try:
             with patch("app.ai.ollama.AsyncClient"):
                 first = ai.get_ollama_client()
-                second = ai.get_ollama_client(model="llama3.2:3b")
+                second = ai.get_ollama_client()
             assert first is second
         finally:
             ai._ollama_client = None

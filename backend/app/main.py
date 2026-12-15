@@ -17,7 +17,7 @@ from app.config import get_settings, Settings
 from app.settings_service import get_effective_model, set_effective_model
 from app.database import init_db, engine
 from app.models import Message, MessageCreate, MessageRead, MessageUpdate, Theme, Setting
-from app.ai import get_ollama_client
+from app.ai import OllamaClient, OllamaError, get_ollama_client
 from pydantic import BaseModel
 from app.memory import detect_themes, get_theme_keywords_for_prompt
 from app.export import export_to_markdown
@@ -121,9 +121,8 @@ def _save_reply(db: Session, message_id: int, content: str) -> Message:
 
 
 @app.get("/api/health")
-async def health_check():
+async def health_check(client: OllamaClient = Depends(get_ollama_client)):
     """Health check endpoint."""
-    client = get_ollama_client()
     current_model = get_effective_model()
     ollama_ok = await client.health_check(model=current_model)
     return {
@@ -171,7 +170,6 @@ async def create_message(
     db_msg = Message(
         role=message.role,
         content=message.content.strip(),
-        reply_to_id=message.reply_to_id,
     )
     db.add(db_msg)
     db.commit()
@@ -223,7 +221,7 @@ async def delete_message(message_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/api/messages/{message_id}/retry", response_model=MessageRead, status_code=201)
-async def retry_message(message_id: int, db: Session = Depends(get_db)):
+async def retry_message(message_id: int, db: Session = Depends(get_db), client: OllamaClient = Depends(get_ollama_client)):
     """Retry generating a reply for a user message."""
     user_msg = db.get(Message, message_id)
     if not user_msg:
@@ -238,26 +236,32 @@ async def retry_message(message_id: int, db: Session = Depends(get_db)):
     if existing_reply:
         raise HTTPException(409, "Message already has a reply. Delete it first to retry.")
 
-    # Get recent history for context
+    # Get recent history for context (newest first - _build_messages reverses
+    # it into chronological order for the model)
     history = db.exec(
         select(Message)
         .where(Message.id <= message_id)
         .order_by(Message.created_at.desc())
         .limit(settings.max_history_messages)
     ).all()
-    history = list(reversed(history))
 
     # Detect themes
     all_user_msgs = db.exec(select(Message).where(Message.role == "user")).all()
     themes = detect_themes(all_user_msgs)
     theme_keywords = get_theme_keywords_for_prompt(themes)
 
-    # Collect the full response first, then save
-    client = get_ollama_client()
+    # Collect the full response first, then save. If Ollama fails, no reply is
+    # saved - the user can retry once Ollama is back.
     current_model = get_effective_model()
     collected = ""
-    async for chunk in client.stream_reply(history, theme_keywords, model=current_model):
-        collected += chunk
+    try:
+        async for chunk in client.stream_reply(history, theme_keywords, model=current_model):
+            collected += chunk
+    except OllamaError as e:
+        raise HTTPException(502, str(e))
+
+    if not collected.strip():
+        raise HTTPException(502, "The model returned an empty reply. Please try again.")
 
     # Save AI reply
     ai_msg = _save_reply(db, message_id, collected)
@@ -265,8 +269,8 @@ async def retry_message(message_id: int, db: Session = Depends(get_db)):
     return MessageRead.model_validate(ai_msg)
 
 
-@app.get("/api/messages/{message_id}/stream")
-async def stream_reply(message_id: int, db: Session = Depends(get_db)):
+@app.post("/api/messages/{message_id}/stream")
+async def stream_reply(message_id: int, db: Session = Depends(get_db), client: OllamaClient = Depends(get_ollama_client)):
     """Stream AI reply for a user message (SSE)."""
     user_msg = db.get(Message, message_id)
     if not user_msg:
@@ -281,28 +285,39 @@ async def stream_reply(message_id: int, db: Session = Depends(get_db)):
     if existing_reply:
         raise HTTPException(409, "Message already has a reply")
 
-    # Get recent history
+    # Get recent history (newest first - _build_messages reverses it for the model)
     history = db.exec(
         select(Message)
         .where(Message.id <= message_id)
         .order_by(Message.created_at.desc())
         .limit(settings.max_history_messages)
     ).all()
-    history = list(reversed(history))
 
     # Detect themes
     all_user_msgs = db.exec(select(Message).where(Message.role == "user")).all()
     themes = detect_themes(all_user_msgs)
     theme_keywords = get_theme_keywords_for_prompt(themes)
 
-    client = get_ollama_client()
     current_model = get_effective_model()
 
     async def event_generator():
         full_response = ""
-        async for chunk in client.stream_reply(history, theme_keywords, model=current_model):
-            full_response += chunk
-            yield {"data": chunk}
+        try:
+            async for chunk in client.stream_reply(history, theme_keywords, model=current_model):
+                full_response += chunk
+                yield {"data": chunk}
+        except OllamaError as e:
+            # No reply is saved; the client shows the reason and can retry.
+            yield {"data": str(e), "event": "error"}
+            return
+        except Exception:
+            logger.exception("Unexpected error while streaming reply for message %d", message_id)
+            yield {"data": "Something went wrong while writing the reply. Please try again.", "event": "error"}
+            return
+
+        if not full_response.strip():
+            yield {"data": "The model returned an empty reply. Please try again.", "event": "error"}
+            return
 
         # Save the complete reply. A duplicate (concurrent stream for the same
         # entry) loses the race here; the client reloads and picks up the
@@ -311,7 +326,10 @@ async def stream_reply(message_id: int, db: Session = Depends(get_db)):
             _save_reply(db, message_id, full_response)
         except HTTPException:
             logger.info("Reply for message %d already exists; skipping save", message_id)
-            full_response = ""
+        except Exception:
+            logger.exception("Failed to save reply for message %d", message_id)
+            yield {"data": "The reply could not be saved. Please try again.", "event": "error"}
+            return
         yield {"data": "[DONE]", "event": "done"}
 
     return EventSourceResponse(event_generator())
@@ -411,13 +429,12 @@ class PullModelRequest(BaseModel):
 
 
 @app.get("/api/models", response_model=list[ModelInfo])
-async def list_models():
+async def list_models(client: OllamaClient = Depends(get_ollama_client)):
     """List models Ollama has locally.
 
     No hardcoded catalogue: it goes stale, and listing models Ollama does not
     have would mislead. The UI offers a free-text field to pull any model.
     """
-    client = get_ollama_client()
     models = await client.list_models()
 
     return [
@@ -443,9 +460,8 @@ async def update_settings(update: SettingsUpdate):
 
 
 @app.post("/api/models/pull")
-async def pull_model(request: PullModelRequest, db: Session = Depends(get_db)):
+async def pull_model(request: PullModelRequest, client: OllamaClient = Depends(get_ollama_client)):
     """Pull a model with SSE progress."""
-    client = get_ollama_client()
 
     async def event_generator():
         try:

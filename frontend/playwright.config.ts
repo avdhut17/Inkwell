@@ -1,4 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -34,6 +36,9 @@ export default defineConfig({
       cwd: '../backend',
       env: {
         OLLAMA_HOST: 'http://127.0.0.1:11435',
+        // Never run against the user's real journal DB: the suite wipes and
+        // re-seeds messages. Use a throwaway database in the temp dir.
+        DATABASE_URL: `sqlite:///${join(tmpdir(), 'inkwell-e2e.db')}`,
       },
     },
     {

@@ -14,7 +14,7 @@ export const server = setupServer(
     }
     return HttpResponse.json({ id: Date.now(), ...body, created_at: new Date().toISOString(), reply_to_id: null }, { status: 201 });
   }),
-  http.get(`${API_BASE}/messages/:id/stream`, () => {
+  http.post(`${API_BASE}/messages/:id/stream`, () => {
     const stream = new ReadableStream({
       async start(controller) {
         controller.enqueue('data: chunk 1\n\n');

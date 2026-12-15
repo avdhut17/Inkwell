@@ -30,7 +30,7 @@ describe('api client', () => {
         }
         return HttpResponse.json({ id: 1, ...body, created_at: new Date().toISOString(), reply_to_id: null }, { status: 201 });
       }),
-      http.get(`${API_BASE}/messages/1/stream`, () => {
+      http.post(`${API_BASE}/messages/1/stream`, () => {
         const stream = new ReadableStream({
           start(controller) {
             controller.enqueue('data: chunk 1\n\n');

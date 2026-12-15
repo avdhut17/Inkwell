@@ -4,7 +4,7 @@ interface BackendFixture {
   baseURL: string;
 }
 
-// Use the already-running backend at localhost:5000
+// Backend and stub Ollama are started by playwright's webServer (see playwright.config.ts).
 export const test = base.extend<BackendFixture>({
   baseURL: 'http://localhost:5173',
 });

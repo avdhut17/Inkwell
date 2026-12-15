@@ -18,7 +18,6 @@
     errorStore,
     hasMoreStore,
     searchStore,
-    searchDebouncedStore,
     themesStore,
     setSearch,
     loadMessages,
@@ -35,6 +34,7 @@
     messages: Array<{ id: number; role: 'user' | 'assistant'; content: string; created_at: string; reply_to_id: number | null }>;
     themes: Array<{ keyword: string; count: number; label: string }>;
     search: string;
+    backendDown: boolean;
   };
 
   const starters = [
@@ -49,6 +49,9 @@
   onMount(() => {
     if (browser) {
       initTheme();
+      if (data.backendDown) {
+        errorStore.set('Can\u2019t reach the local backend. Start it (port 5000), then retry.');
+      }
       // Hydrate stores with SSR data
       messagesStore.set(data.messages);
       themesStore.set(data.themes);

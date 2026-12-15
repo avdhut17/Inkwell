@@ -1,7 +1,14 @@
 """Markdown export functionality."""
-from datetime import datetime
+from datetime import datetime, timezone
 from itertools import groupby
 from app.models import Message
+
+
+def _local(dt: datetime) -> datetime:
+    """Normalize a stored datetime (UTC, possibly naive) to local time."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone()
 
 
 def format_date_group(dt: datetime) -> str:
@@ -32,27 +39,31 @@ def export_to_markdown(messages: list[Message]) -> str:
     if not messages:
         return "# InkWell Journal\n\n_No entries yet._\n"
 
-    # Sort by created_at ascending
-    sorted_msgs = sorted(messages, key=lambda m: m.created_at)
+    # Convert everything to local time up front: grouping, headers and clock
+    # times must all agree with the wall clock the user is reading, not UTC.
+    entries = sorted(((_local(m.created_at), m) for m in messages), key=lambda e: e[0])
+
+    replies_by_parent: dict[int, list[tuple[datetime, Message]]] = {}
+    for local_dt, msg in entries:
+        if msg.reply_to_id is not None:
+            replies_by_parent.setdefault(msg.reply_to_id, []).append((local_dt, msg))
 
     lines = ["# InkWell Journal", ""]
     lines.append(f"_Exported {datetime.now().strftime('%B %d, %Y at %I:%M %p')}_")
     lines.append("")
 
-    # Group by date
-    for date_key, group in groupby(sorted_msgs, key=lambda m: m.created_at.date()):
-        day_messages = list(group)
-        lines.append(f"## {format_date_group(day_messages[0].created_at)}")
+    # Group by local date
+    for date_key, group in groupby(entries, key=lambda e: e[0].date()):
+        day_entries = list(group)
+        lines.append(f"## {format_date_group(day_entries[0][0])}")
         lines.append("")
 
-        for msg in day_messages:
-            time_str = msg.created_at.strftime("%I:%M %p").lstrip("0")
+        for local_dt, msg in day_entries:
+            time_str = local_dt.strftime("%I:%M %p").lstrip("0")
             if msg.role == "user":
                 lines.append(f"> **{time_str}** — {msg.content}")
-                # Check for replies
-                replies = [m for m in sorted_msgs if m.reply_to_id == msg.id]
-                for reply in replies:
-                    reply_time = reply.created_at.strftime("%I:%M %p").lstrip("0")
+                for reply_dt, reply in replies_by_parent.get(msg.id, []):
+                    reply_time = reply_dt.strftime("%I:%M %p").lstrip("0")
                     lines.append(f"> > *{reply_time}* — {reply.content}")
                 lines.append("")
             # Assistant messages without reply_to are handled above

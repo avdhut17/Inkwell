@@ -41,7 +41,6 @@ class Settings(BaseSettings):
 
     # AI Behavior
     max_history_messages: int = 40
-    max_history_chars: int = 12000
     theme_threshold: int = 2
 
 

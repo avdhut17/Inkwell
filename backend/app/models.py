@@ -41,10 +41,9 @@ class Message(SQLModel, table=True):
 
 
 class MessageCreate(SQLModel):
-    """Schema for creating a new message."""
+    """Schema for creating a new message. Replies are always created server-side."""
     role: str
     content: str
-    reply_to_id: Optional[int] = None
 
 
 class MessageRead(SQLModel):

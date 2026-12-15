@@ -27,7 +27,6 @@ export const editingStore = writable<number | null>(null);
 export const deletingStore = writable<number | null>(null);
 export const streamingStore = writable<number | null>(null);
 export const searchStore = writable<string>('');
-export const searchDebouncedStore = writable<string>('');
 export const loadingStore = writable<boolean>(false);
 export const hasMoreStore = writable<boolean>(true);
 export const errorStore = writable<string | null>(null);
@@ -40,7 +39,6 @@ let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 searchStore.subscribe((value) => {
   if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(() => {
-    searchDebouncedStore.set(value);
     loadMessages(false);
   }, 500);
 });
@@ -129,10 +127,10 @@ export async function loadThemes() {
   }
 }
 
-export async function createMessage(role: 'user' | 'assistant', content: string, replyToId?: number) {
+export async function createMessage(role: 'user' | 'assistant', content: string) {
   const message = await apiRequest<Message>('/messages', {
     method: 'POST',
-    body: JSON.stringify({ role, content: content.trim(), reply_to_id: replyToId }),
+    body: JSON.stringify({ role, content: content.trim() }),
   });
 
   messagesStore.update($messages => [message, ...$messages]);
@@ -164,7 +162,7 @@ export async function streamReply(userMessageId: number) {
   try {
     await apiStream(
       `/messages/${userMessageId}/stream`,
-      {},
+      { method: 'POST' },
       (chunk) => {
         fullResponse += chunk;
         // Update the streaming message in real-time
@@ -188,7 +186,8 @@ export async function streamReply(userMessageId: number) {
       },
       (err) => {
         console.error('Stream error:', err);
-        errorStore.set('Failed to get reply');
+        // Surface the backend's reason (e.g. "model not found") when we have one
+        errorStore.set(err?.message || 'Failed to get reply');
         streamingStore.set(null);
       }
     );

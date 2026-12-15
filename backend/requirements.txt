@@ -1,13 +1,5 @@
 # InkWell Backend - Production dependencies
-fastapi==0.168.0
-uvicorn[standard]==0.56.0
-sqlmodel==0.0.50
-pydantic==2.14.4
-pydantic-settings==2.16.4
-python-dotenv>=1.2.2
-ollama==0.6.5
-httpx==0.29.0
-python-multipart==0.0.6
-email-validator==2.1.0
-sse-starlette==2.1.0
-jinja2==3.1.2
+# pyproject.toml is the single source of truth for dependencies.
+# This shim exists so `pip install -r requirements.txt` keeps working;
+# prefer `pip install .` (or `pip install -e ".[dev]"` for development).
+.

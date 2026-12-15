@@ -9,10 +9,10 @@ test.describe('Journal flows', () => {
     // Clear any existing messages via API
     await page.evaluate(async () => {
       try {
-        const res = await fetch('http://localhost:5000/api/messages');
+        const res = await fetch('/api/messages');
         const msgs = await res.json();
         for (const msg of msgs) {
-          await fetch(`http://localhost:5000/api/messages/${msg.id}`, { method: 'DELETE' });
+          await fetch(`/api/messages/${msg.id}`, { method: 'DELETE' });
         }
       } catch { /* best-effort cleanup */ }
     });

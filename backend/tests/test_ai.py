@@ -1,7 +1,7 @@
 """Tests for Ollama AI integration."""
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from app.ai import OllamaClient, SYSTEM_PROMPT, CRISIS_RESOURCES
+from app.ai import OllamaClient, OllamaError, SYSTEM_PROMPT, CRISIS_RESOURCES
 from app.models import Message
 
 
@@ -121,12 +121,9 @@ class TestOllamaClient:
         client = OllamaClient()
         history = [Message(id=1, role="user", content="Test", created_at="2024-01-01T10:00:00")]
 
-        chunks = []
-        async for chunk in client.stream_reply(history, []):
-            chunks.append(chunk)
-
-        assert any("not found" in c for c in chunks)
-        assert any("ollama pull" in c for c in chunks)
+        with pytest.raises(OllamaError, match=r"not found.*ollama pull"):
+            async for _ in client.stream_reply(history, []):
+                pass
 
     @pytest.mark.asyncio
     async def test_pull_model_yields_progress(self, mock_ollama):
@@ -157,11 +154,9 @@ class TestOllamaClient:
         client = OllamaClient()
         history = [Message(id=1, role="user", content="Test", created_at="2024-01-01T10:00:00")]
 
-        chunks = []
-        async for chunk in client.stream_reply(history, []):
-            chunks.append(chunk)
-
-        assert any("Could not reach Ollama" in c for c in chunks)
+        with pytest.raises(OllamaError, match="Could not reach Ollama"):
+            async for _ in client.stream_reply(history, []):
+                pass
 
 
 class TestCrisisDetection:

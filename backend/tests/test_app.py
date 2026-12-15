@@ -54,6 +54,17 @@ class TestMessages:
         })
         assert response.status_code == 400
 
+    def test_create_message_ignores_client_reply_to_id(self, client, sample_messages):
+        # Clients must not attach a reply target to a new entry; the unique
+        # index would reject it (500) or corrupt the reply linkage.
+        response = client.post("/api/messages", json={
+            "role": "user",
+            "content": "A new entry",
+            "reply_to_id": sample_messages[0].id,
+        })
+        assert response.status_code == 201
+        assert response.json()["reply_to_id"] is None
+
     def test_list_messages(self, client, sample_messages):
         response = client.get("/api/messages")
         assert response.status_code == 200
@@ -204,24 +215,98 @@ class TestStreaming:
         try:
             # sample_messages[2] is a user message without a reply
             user_msg_id = sample_messages[2].id
-            response = client.get(f"/api/messages/{user_msg_id}/stream")
+            response = client.post(f"/api/messages/{user_msg_id}/stream")
             assert response.status_code == 200
             assert "text/event-stream" in response.headers["content-type"]
+            assert "This is a test" in response.text
         finally:
             app.dependency_overrides.clear()
 
+    @pytest.mark.asyncio
+    async def test_stream_reply_passes_newest_first_history(self, client, sample_messages, mock_ollama_client):
+        # app.ai expects history newest-first and reverses it for the model;
+        # the routes must not pre-reverse it.
+        captured = {}
+
+        async def mock_stream(history, themes, model=None):
+            captured["history"] = list(history)
+            yield "ok"
+
+        mock_ollama_client.stream_reply = mock_stream
+
+        from app.ai import get_ollama_client
+        from app.main import app
+        app.dependency_overrides[get_ollama_client] = lambda: mock_ollama_client
+
+        try:
+            response = client.post(f"/api/messages/{sample_messages[2].id}/stream")
+            assert response.status_code == 200
+        finally:
+            app.dependency_overrides.clear()
+
+        ids = [m.id for m in captured["history"]]
+        assert ids == sorted(ids, reverse=True)
+
+    @pytest.mark.asyncio
+    async def test_stream_reply_ollama_failure_saves_nothing(self, client, sample_messages, mock_ollama_client, db_session):
+        from app.ai import OllamaError, get_ollama_client
+        from app.main import app
+
+        async def failing_stream(*args, **kwargs):
+            raise OllamaError("Could not reach Ollama. Is it running? Check the server logs for details.")
+            yield
+
+        mock_ollama_client.stream_reply = failing_stream
+        app.dependency_overrides[get_ollama_client] = lambda: mock_ollama_client
+
+        target = sample_messages[2]
+        try:
+            response = client.post(f"/api/messages/{target.id}/stream")
+            assert "event: error" in response.text
+        finally:
+            app.dependency_overrides.clear()
+
+        saved = db_session.exec(
+            select(Message).where(Message.reply_to_id == target.id)
+        ).all()
+        assert saved == []
+
+    @pytest.mark.asyncio
+    async def test_stream_reply_empty_response_saves_nothing(self, client, sample_messages, mock_ollama_client, db_session):
+        from app.ai import get_ollama_client
+        from app.main import app
+
+        async def empty_stream(*args, **kwargs):
+            return
+            yield
+
+        mock_ollama_client.stream_reply = empty_stream
+        app.dependency_overrides[get_ollama_client] = lambda: mock_ollama_client
+
+        target = sample_messages[2]
+        try:
+            response = client.post(f"/api/messages/{target.id}/stream")
+            assert "event: error" in response.text
+        finally:
+            app.dependency_overrides.clear()
+
+        saved = db_session.exec(
+            select(Message).where(Message.reply_to_id == target.id)
+        ).all()
+        assert saved == []
+
     def test_stream_reply_not_found(self, client):
-        response = client.get("/api/messages/99999/stream")
+        response = client.post("/api/messages/99999/stream")
         assert response.status_code == 404
 
     def test_stream_reply_not_user_message(self, client, sample_messages):
         # sample_messages[1] is an assistant message
-        response = client.get(f"/api/messages/{sample_messages[1].id}/stream")
+        response = client.post(f"/api/messages/{sample_messages[1].id}/stream")
         assert response.status_code == 400
 
     def test_stream_reply_already_has_reply(self, client, sample_messages):
         # sample_messages[0] already has a reply (sample_messages[1])
-        response = client.get(f"/api/messages/{sample_messages[0].id}/stream")
+        response = client.post(f"/api/messages/{sample_messages[0].id}/stream")
         assert response.status_code == 409
 
 
@@ -249,6 +334,54 @@ class TestRetry:
             assert data["reply_to_id"] == user_without_reply.id
         finally:
             app.dependency_overrides.clear()
+
+    @pytest.mark.asyncio
+    async def test_retry_ollama_failure_returns_502_and_saves_nothing(self, client, sample_messages, mock_ollama_client, db_session):
+        from app.ai import OllamaError, get_ollama_client
+        from app.main import app
+
+        async def failing_stream(*args, **kwargs):
+            raise OllamaError("Could not reach Ollama. Is it running? Check the server logs for details.")
+            yield
+
+        mock_ollama_client.stream_reply = failing_stream
+        app.dependency_overrides[get_ollama_client] = lambda: mock_ollama_client
+
+        target = sample_messages[2]
+        try:
+            response = client.post(f"/api/messages/{target.id}/retry")
+            assert response.status_code == 502
+            assert "Could not reach Ollama" in response.json()["detail"]
+        finally:
+            app.dependency_overrides.clear()
+
+        saved = db_session.exec(
+            select(Message).where(Message.reply_to_id == target.id)
+        ).all()
+        assert saved == []
+
+    @pytest.mark.asyncio
+    async def test_retry_passes_newest_first_history(self, client, sample_messages, mock_ollama_client):
+        captured = {}
+
+        async def mock_stream(history, themes, model=None):
+            captured["history"] = list(history)
+            yield "ok"
+
+        mock_ollama_client.stream_reply = mock_stream
+
+        from app.ai import get_ollama_client
+        from app.main import app
+        app.dependency_overrides[get_ollama_client] = lambda: mock_ollama_client
+
+        try:
+            response = client.post(f"/api/messages/{sample_messages[2].id}/retry")
+            assert response.status_code == 201
+        finally:
+            app.dependency_overrides.clear()
+
+        ids = [m.id for m in captured["history"]]
+        assert ids == sorted(ids, reverse=True)
 
     def test_retry_already_has_reply(self, client, sample_messages):
         # sample_messages[0] already has a reply
