@@ -1,0 +1,72 @@
+name: Bug Report
+description: Report a reproducible bug
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please fill out the sections below.
+  - type: input
+    id: version
+    attributes:
+      label: Version / Commit
+      description: Git commit hash or release version (run `git rev-parse HEAD`)
+      placeholder: "abc1234 or main"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Minimal, numbered steps that reliably trigger the bug
+      placeholder: |
+        1. Start backend with `uvicorn app.main:app`
+        2. POST /api/messages with {"role": "user", "content": "test"}
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: What actually happens? Include error messages, logs, stack traces.
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Python/Node versions, Ollama version, any relevant config
+      placeholder: |
+        OS: Windows 11 / Ubuntu 24.04
+        Python: 3.12.10
+        Node: 20.10.0
+        Ollama: 0.1.48
+        Backend port: 5000
+        Frontend port: 5173
+    validations:
+      required: true
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Security Impact
+      description: Does this bug have security implications?
+      options:
+        - label: Yes, this could be a security issue
+          required: false
+        - label: No, purely functional
+          required: false
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+      description: Screenshots, related issues, workarounds, etc.
+      required: false
