@@ -1,5 +1,8 @@
 """InkWell FastAPI application - main entry point."""
 import logging
+import os
+import time
+from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Optional
@@ -9,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from sqlmodel import Session, select, delete
 from sqlalchemy.exc import IntegrityError
 from sse_starlette.sse import EventSourceResponse
@@ -29,6 +33,61 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
+class RateLimitMiddleware(BaseHTTPMiddleware):
+    """Simple in-memory rate limiter."""
+
+    def __init__(self, app, requests_per_window: int = 100, window_seconds: int = 60):
+        super().__init__(app)
+        self.requests_per_window = requests_per_window
+        self.window_seconds = window_seconds
+        self.requests: defaultdict[str, list[float]] = defaultdict(list)
+        # Disable rate limiting in debug/test mode
+        self.disabled = os.environ.get("DEBUG", "").lower() in ("1", "true", "yes") or \
+                       os.environ.get("TESTING", "").lower() in ("1", "true", "yes")
+
+    def _get_client_ip(self, request: Request) -> str:
+        forwarded = request.headers.get("X-Forwarded-For")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+        return request.client.host if request.client else "unknown"
+
+    async def dispatch(self, request: Request, call_next):
+        # Skip rate limiting in debug/test mode
+        if self.disabled:
+            return await call_next(request)
+
+        # Skip rate limiting for health checks and static files
+        if request.url.path in ("/api/health", "/static") or request.url.path.startswith("/static/"):
+            return await call_next(request)
+
+        client_ip = self._get_client_ip(request)
+        now = time.time()
+        window_start = now - self.window_seconds
+
+        # Clean old requests
+        self.requests[client_ip] = [ts for ts in self.requests[client_ip] if ts > window_start]
+
+        # Stricter limits for expensive endpoints
+        if request.url.path.startswith("/api/messages/") and request.method in ("POST", "PATCH"):
+            # Stream and retry endpoints - very strict
+            if "/stream" in request.url.path or "/retry" in request.url.path:
+                limit = 5  # 5 per minute
+            else:
+                limit = 30  # 30 per minute for other message mutations
+        else:
+            limit = self.requests_per_window
+
+        if len(self.requests[client_ip]) >= limit:
+            return Response(
+                content="Rate limit exceeded. Please slow down.",
+                status_code=429,
+                headers={"Content-Type": "text/plain", "Retry-After": str(self.window_seconds)},
+            )
+
+        self.requests[client_ip].append(now)
+        return await call_next(request)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     """Create the database tables before the first request.
@@ -46,12 +105,16 @@ app = FastAPI(
     version="0.1.0",
     docs_url="/docs" if settings.debug else None,
     redoc_url=None,
+    openapi_url="/openapi.json" if settings.debug else None,
     lifespan=lifespan,
 )
 
 # Security middleware (order matters: CSP first, then CSRF)
 app.add_middleware(CSPMiddleware, nonce_length=settings.csp_nonce_length)
 app.add_middleware(CSRFMiddleware, allowed_origins=settings.cors_origins)
+
+# Rate limiting middleware (after security, before CORS)
+app.add_middleware(RateLimitMiddleware, requests_per_window=100, window_seconds=60)
 
 # CORS middleware (after CSRF, before compression)
 app.add_middleware(
@@ -193,10 +256,13 @@ async def update_message(
     update: MessageUpdate,
     db: Session = Depends(get_db),
 ):
-    """Update a message (edit entry)."""
+    """Update a message (edit entry). Only user messages can be edited."""
     msg = db.get(Message, message_id)
     if not msg:
         raise HTTPException(404, "Message not found")
+
+    if msg.role != "user":
+        raise HTTPException(403, "Only user messages can be edited")
 
     if not update.content.strip():
         raise HTTPException(400, "Content cannot be empty")

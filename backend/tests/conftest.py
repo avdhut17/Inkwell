@@ -1,4 +1,7 @@
 """Pytest configuration and fixtures for InkWell backend tests."""
+import os
+os.environ["TESTING"] = "1"
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from sqlmodel import SQLModel, Session, create_engine

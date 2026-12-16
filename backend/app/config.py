@@ -1,5 +1,6 @@
 """Configuration management for InkWell backend."""
 import os
+import warnings
 from pathlib import Path
 from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -58,4 +59,14 @@ def _default_database_url() -> str:
 @lru_cache
 def get_settings() -> Settings:
     """Get cached settings instance."""
-    return Settings()
+    s = Settings()
+    # Warn if HOST is set to 0.0.0.0 - this exposes the unauthenticated API to LAN
+    if s.host == "0.0.0.0":
+        warnings.warn(
+            "SECURITY WARNING: HOST=0.0.0.0 exposes the unauthenticated InkWell API "
+            "to the local network. Anyone on the LAN can read/write journal entries "
+            "and trigger AI generations. Use only in trusted networks.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    return s

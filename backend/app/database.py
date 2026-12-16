@@ -1,5 +1,7 @@
 """Database initialization and session management."""
 from sqlmodel import SQLModel, Session, create_engine
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 from app.config import get_settings
 from app.models import Message, Setting
 
@@ -12,6 +14,13 @@ engine = create_engine(
     echo=settings.debug,
     connect_args={"check_same_thread": False},  # Needed for SQLite with FastAPI
 )
+
+# Enable foreign key constraints for SQLite
+@event.listens_for(Engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 
 
 def init_db() -> None:

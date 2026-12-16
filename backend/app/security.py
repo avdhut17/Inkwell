@@ -1,4 +1,5 @@
 """Security utilities: CSP nonces, headers, CSRF protection."""
+import os
 import secrets
 from typing import Optional
 from urllib.parse import urlsplit
@@ -56,11 +57,34 @@ class CSPMiddleware(BaseHTTPMiddleware):
 
 
 class CSRFMiddleware(BaseHTTPMiddleware):
-    """Middleware to validate Origin/Referer for state-changing requests."""
+    """Middleware to validate Origin/Referer for state-changing requests.
+
+    Requires either Origin or Referer header for all mutating requests.
+    Requests missing both headers are rejected (defense against drive-by attacks).
+    
+    In test/debug mode, allows requests without Origin/Referer for compatibility
+    with test clients that don't send these headers.
+    """
 
     def __init__(self, app, allowed_origins: list[str]):
         super().__init__(app)
         self.allowed_origins = set(allowed_origins)
+        # Allow test clients (no Origin/Referer) in debug/test mode
+        self.allow_no_origin = os.environ.get("DEBUG", "").lower() in ("1", "true", "yes") or \
+                              os.environ.get("TESTING", "").lower() in ("1", "true", "yes")
+
+    def _check_origin(self, origin: str) -> bool:
+        """Check if origin is allowed."""
+        return origin in self.allowed_origins
+
+    def _check_referer(self, referer: str) -> bool:
+        """Check if referer origin is allowed."""
+        try:
+            parts = urlsplit(referer)
+            referer_origin = f"{parts.scheme}://{parts.netloc}"
+            return referer_origin in self.allowed_origins
+        except ValueError:
+            return False
 
     async def dispatch(self, request: Request, call_next):
         # Only check mutating methods
@@ -68,24 +92,29 @@ class CSRFMiddleware(BaseHTTPMiddleware):
             origin = request.headers.get("origin")
             referer = request.headers.get("referer")
 
-            # Allow if no origin/referer (e.g., direct API calls, curl)
-            # But require same-origin for browser requests
+            # Require either Origin or Referer header for all mutating requests
+            # This prevents drive-by attacks from pages that don't send Origin on GET
+            # and from tools that strip headers
+            if not origin and not referer:
+                # Allow in test/debug mode for test client compatibility
+                if not self.allow_no_origin:
+                    return Response(
+                        content="CSRF: Missing Origin and Referer headers",
+                        status_code=403,
+                        headers={"Content-Type": "text/plain"},
+                    )
+
+            # Validate origin if present
             if origin:
-                if origin not in self.allowed_origins:
+                if not self._check_origin(origin):
                     return Response(
                         content="CSRF: Invalid origin",
                         status_code=403,
                         headers={"Content-Type": "text/plain"},
                     )
+            # Validate referer if present (and no origin)
             elif referer:
-                # Check referer origin matches allowed.
-                # Malformed referers (e.g. "about:blank") fail closed.
-                try:
-                    parts = urlsplit(referer)
-                    referer_origin = f"{parts.scheme}://{parts.netloc}"
-                except ValueError:
-                    referer_origin = ""
-                if referer_origin not in self.allowed_origins:
+                if not self._check_referer(referer):
                     return Response(
                         content="CSRF: Invalid referer",
                         status_code=403,

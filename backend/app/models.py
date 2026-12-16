@@ -44,6 +44,22 @@ class MessageCreate(SQLModel):
     """Schema for creating a new message. Replies are always created server-side."""
     role: str
     content: str
+    reply_to_id: Optional[int] = None
+
+    @field_validator("content")
+    @classmethod
+    def validate_content_length(cls, v: str) -> str:
+        if len(v) > 20000:  # 20 KB max
+            raise ValueError("Content too long (max 20000 characters)")
+        return v
+
+    @field_validator("reply_to_id", mode="before")
+    @classmethod
+    def reject_reply_to_id(cls, v):
+        # Clients must not supply reply_to_id; it's set server-side only
+        if v is not None:
+            raise ValueError("reply_to_id cannot be set by client")
+        return v
 
 
 class MessageRead(SQLModel):

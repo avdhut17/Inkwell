@@ -1,4 +1,5 @@
 """Markdown export functionality."""
+import html
 from datetime import datetime, timezone
 from itertools import groupby
 from app.models import Message
@@ -35,6 +36,7 @@ def export_to_markdown(messages: list[Message]) -> str:
     Export messages to Markdown format.
 
     Groups by day, shows user entries with AI replies indented.
+    HTML content is escaped to prevent XSS when viewed in HTML-capable viewers.
     """
     if not messages:
         return "# InkWell Journal\n\n_No entries yet._\n"
@@ -60,11 +62,14 @@ def export_to_markdown(messages: list[Message]) -> str:
 
         for local_dt, msg in day_entries:
             time_str = local_dt.strftime("%I:%M %p").lstrip("0")
+            # Escape HTML to prevent XSS in markdown viewers that render HTML
+            safe_content = html.escape(msg.content)
             if msg.role == "user":
-                lines.append(f"> **{time_str}** — {msg.content}")
+                lines.append(f"> **{time_str}** — {safe_content}")
                 for reply_dt, reply in replies_by_parent.get(msg.id, []):
                     reply_time = reply_dt.strftime("%I:%M %p").lstrip("0")
-                    lines.append(f"> > *{reply_time}* — {reply.content}")
+                    safe_reply = html.escape(reply.content)
+                    lines.append(f"> > *{reply_time}* — {safe_reply}")
                 lines.append("")
             # Assistant messages without reply_to are handled above
 
