@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     debug: bool = False
     host: str = "127.0.0.1"
     port: int = 5000
+    # Explicit opt-in required to bind to 0.0.0.0 (LAN exposure).
+    # Must set INKWELL_ALLOW_LAN=1 in environment to allow it.
+    allow_lan: bool = Field(
+        default=False,
+        description="Allow binding to 0.0.0.0 (LAN exposure). Requires explicit opt-in.",
+    )
 
     # Database - stored in LOCALAPPDATA outside synced folders
     database_url: str = Field(
@@ -60,12 +66,26 @@ def _default_database_url() -> str:
 def get_settings() -> Settings:
     """Get cached settings instance."""
     s = Settings()
-    # Warn if HOST is set to 0.0.0.0 - this exposes the unauthenticated API to LAN
-    if s.host == "0.0.0.0":
+
+    # Validate LAN binding opt-in
+    if s.host == "0.0.0.0" and not s.allow_lan:
+        raise RuntimeError(
+            "SECURITY ERROR: Binding to 0.0.0.0 (LAN) is not allowed without explicit opt-in.\n"
+            "InkWell is a local-first, single-user journal with no authentication.\n"
+            "Exposing it to the network would allow anyone on the LAN to read/write\n"
+            "journal entries and trigger AI generations.\n\n"
+            "To allow LAN binding (NOT RECOMMENDED), set environment variable:\n"
+            "  ALLOW_LAN=1\n\n"
+            "Otherwise, keep the default HOST=127.0.0.1 for local-only access."
+        )
+
+    # Warn if LAN opt-in is explicitly set (still dangerous)
+    if s.host == "0.0.0.0" and s.allow_lan:
         warnings.warn(
-            "SECURITY WARNING: HOST=0.0.0.0 exposes the unauthenticated InkWell API "
-            "to the local network. Anyone on the LAN can read/write journal entries "
-            "and trigger AI generations. Use only in trusted networks.",
+            "SECURITY WARNING: HOST=0.0.0.0 with INKWELL_ALLOW_LAN=1 exposes the "
+            "unauthenticated InkWell API to the local network. Anyone on the LAN "
+            "can read/write journal entries and trigger AI generations. "
+            "Use only in trusted networks.",
             RuntimeWarning,
             stacklevel=2,
         )

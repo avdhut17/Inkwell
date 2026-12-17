@@ -90,7 +90,8 @@ export async function loadMessages(append = false) {
     const newMessages = await apiRequest<Message[]>(`/messages?${params}`);
 
     if (append) {
-      messagesStore.update($messages => [...$messages, ...newMessages]);
+      // API returns newest first; prepend older page to maintain chronological order
+      messagesStore.update($messages => [...newMessages, ...$messages]);
     } else {
       messagesStore.set(newMessages);
     }
@@ -129,9 +130,12 @@ export async function updateMessage(id: number, content: string) {
     body: JSON.stringify({ content: content.trim() }),
   });
 
-  messagesStore.update($messages =>
-    $messages.map(m => (m.id === id ? updated : m))
-  );
+  messagesStore.update($messages => {
+    // Remove any AI reply linked to this message (backend invalidates it)
+    const filtered = $messages.filter(m => !(m.role === 'assistant' && m.reply_to_id === id));
+    // Update the edited message
+    return filtered.map(m => (m.id === id ? updated : m));
+  });
   return updated;
 }
 

@@ -24,6 +24,7 @@ from app.models import Message, MessageCreate, MessageRead, MessageUpdate, Theme
 from app.ai import OllamaClient, OllamaError, get_ollama_client
 from pydantic import BaseModel
 from app.memory import detect_themes, get_theme_keywords_for_prompt
+from app.memory_semantic import get_semantic_memory
 from app.export import export_to_markdown
 from app.security import CSPMiddleware, CSRFMiddleware, get_csp_nonce
 
@@ -202,7 +203,11 @@ async def list_messages(
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ):
-    """List messages with optional search."""
+    """List messages with optional search.
+
+    Returns messages in descending order (newest first) to support
+    consistent pagination where older pages are prepended.
+    """
     query = select(Message).order_by(Message.created_at.desc())
 
     if q:
@@ -213,8 +218,8 @@ async def list_messages(
     query = query.offset(offset).limit(limit)
     messages = db.exec(query).all()
 
-    # Return in chronological order (oldest first)
-    return list(reversed([MessageRead.model_validate(m) for m in messages]))
+    # Return in descending order (newest first) for consistent pagination
+    return [MessageRead.model_validate(m) for m in messages]
 
 
 @app.post("/api/messages", response_model=MessageRead, status_code=201)
@@ -256,7 +261,12 @@ async def update_message(
     update: MessageUpdate,
     db: Session = Depends(get_db),
 ):
-    """Update a message (edit entry). Only user messages can be edited."""
+    """Update a message (edit entry). Only user messages can be edited.
+
+    When a user entry is edited, its linked AI reflection is invalidated
+    (deleted) because it was generated from the previous version of the entry.
+    The user can regenerate a fresh reflection if desired.
+    """
     msg = db.get(Message, message_id)
     if not msg:
         raise HTTPException(404, "Message not found")
@@ -266,6 +276,14 @@ async def update_message(
 
     if not update.content.strip():
         raise HTTPException(400, "Content cannot be empty")
+
+    # Invalidate (delete) any existing AI reply linked to this entry
+    # because the reflection is now stale relative to the updated content
+    existing_reply = db.exec(
+        select(Message).where(Message.reply_to_id == message_id)
+    ).first()
+    if existing_reply:
+        db.delete(existing_reply)
 
     msg.content = update.content.strip()
     db.add(msg)
@@ -312,6 +330,28 @@ async def retry_message(message_id: int, db: Session = Depends(get_db), client: 
         .limit(settings.max_history_messages)
     ).all()
 
+    # Find semantically relevant past entries for context
+    semantic_memory = get_semantic_memory()
+    await semantic_memory.index_messages(history)  # Ensure current history is indexed
+    relevant = await semantic_memory.find_relevant(user_msg.content, exclude_id=message_id)
+
+    # Build enhanced history with relevant past entries
+    relevant_msgs = []
+    for msg_id, score in relevant:
+        msg = db.get(Message, msg_id)
+        if msg and msg.role == "user":
+            relevant_msgs.append(msg)
+
+    # Sort relevant messages by created_at descending (newest first) to match
+    # the order of the recent history query. The Ollama client's _build_messages
+    # will reverse the combined history, so the model sees:
+    # relevant (oldest first) -> recent history (oldest first) = correct chronological
+    relevant_msgs.sort(key=lambda m: m.created_at, reverse=True)
+
+    # Combine: recent history (newest first) + relevant messages (newest first)
+    # _build_messages reverses this, so model sees: relevant (oldest) -> recent (oldest)
+    combined_history = history + relevant_msgs
+
     # Detect themes
     all_user_msgs = db.exec(select(Message).where(Message.role == "user")).all()
     themes = detect_themes(all_user_msgs)
@@ -322,7 +362,7 @@ async def retry_message(message_id: int, db: Session = Depends(get_db), client: 
     current_model = get_effective_model()
     collected = ""
     try:
-        async for chunk in client.stream_reply(history, theme_keywords, model=current_model):
+        async for chunk in client.stream_reply(combined_history, theme_keywords, model=current_model):
             collected += chunk
     except OllamaError as e:
         raise HTTPException(502, str(e))
@@ -332,6 +372,9 @@ async def retry_message(message_id: int, db: Session = Depends(get_db), client: 
 
     # Save AI reply
     ai_msg = _save_reply(db, message_id, collected)
+
+    # Index the new user message for future semantic retrieval
+    await semantic_memory.index_message(user_msg)
 
     return MessageRead.model_validate(ai_msg)
 
@@ -360,6 +403,28 @@ async def stream_reply(message_id: int, db: Session = Depends(get_db), client: O
         .limit(settings.max_history_messages)
     ).all()
 
+    # Find semantically relevant past entries for context
+    semantic_memory = get_semantic_memory()
+    await semantic_memory.index_messages(history)  # Ensure current history is indexed
+    relevant = await semantic_memory.find_relevant(user_msg.content, exclude_id=message_id)
+
+    # Build enhanced history with relevant past entries
+    relevant_msgs = []
+    for msg_id, score in relevant:
+        msg = db.get(Message, msg_id)
+        if msg and msg.role == "user":
+            relevant_msgs.append(msg)
+
+    # Sort relevant messages by created_at descending (newest first) to match
+    # the order of the recent history query. The Ollama client's _build_messages
+    # will reverse the combined history, so the model sees:
+    # relevant (oldest first) -> recent history (oldest first) = correct chronological
+    relevant_msgs.sort(key=lambda m: m.created_at, reverse=True)
+
+    # Combine: recent history (newest first) + relevant messages (newest first)
+    # _build_messages reverses this, so model sees: relevant (oldest) -> recent (oldest)
+    combined_history = history + relevant_msgs
+
     # Detect themes
     all_user_msgs = db.exec(select(Message).where(Message.role == "user")).all()
     themes = detect_themes(all_user_msgs)
@@ -370,7 +435,7 @@ async def stream_reply(message_id: int, db: Session = Depends(get_db), client: O
     async def event_generator():
         full_response = ""
         try:
-            async for chunk in client.stream_reply(history, theme_keywords, model=current_model):
+            async for chunk in client.stream_reply(combined_history, theme_keywords, model=current_model):
                 full_response += chunk
                 yield {"data": chunk}
         except OllamaError as e:
@@ -397,6 +462,10 @@ async def stream_reply(message_id: int, db: Session = Depends(get_db), client: O
             logger.exception("Failed to save reply for message %d", message_id)
             yield {"data": "The reply could not be saved. Please try again.", "event": "error"}
             return
+
+        # Index the new user message for future semantic retrieval
+        await semantic_memory.index_message(user_msg)
+
         yield {"data": "[DONE]", "event": "done"}
 
     return EventSourceResponse(event_generator())

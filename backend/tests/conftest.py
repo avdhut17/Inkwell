@@ -65,6 +65,18 @@ def mock_ollama():
 
 
 @pytest.fixture
+def mock_semantic_memory():
+    """Mock the semantic memory to avoid Ollama calls during tests."""
+    with patch("app.main.get_semantic_memory") as mock:
+        mock_memory = AsyncMock()
+        mock_memory.index_messages = AsyncMock(return_value=0)
+        mock_memory.find_relevant = AsyncMock(return_value=[])
+        mock_memory.index_message = AsyncMock(return_value=True)
+        mock.return_value = mock_memory
+        yield mock_memory
+
+
+@pytest.fixture
 def sample_messages(db_session):
     """Create sample messages for testing."""
     messages = [

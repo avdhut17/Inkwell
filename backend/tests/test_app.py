@@ -54,24 +54,24 @@ class TestMessages:
         })
         assert response.status_code == 400
 
-    def test_create_message_ignores_client_reply_to_id(self, client, sample_messages):
-        # Clients must not attach a reply target to a new entry; the unique
-        # index would reject it (500) or corrupt the reply linkage.
+    def test_create_message_rejects_client_reply_to_id(self, client, sample_messages):
+        # Clients must not attach a reply target to a new entry;
+        # the model validator rejects reply_to_id from clients.
         response = client.post("/api/messages", json={
             "role": "user",
             "content": "A new entry",
             "reply_to_id": sample_messages[0].id,
         })
-        assert response.status_code == 201
-        assert response.json()["reply_to_id"] is None
+        assert response.status_code == 422
+        assert "reply_to_id cannot be set by client" in response.text
 
     def test_list_messages(self, client, sample_messages):
         response = client.get("/api/messages")
         assert response.status_code == 200
         data = response.json()
         assert len(data) == 4
-        # Should be in chronological order (oldest first)
-        assert data[0]["content"] == "I've been feeling overwhelmed at work lately."
+        # API returns newest first (descending created_at) for consistent pagination
+        assert data[0]["content"] == "I'm also worried about my relationship."
 
     def test_list_messages_with_search(self, client, sample_messages):
         response = client.get("/api/messages?q=work")
@@ -236,7 +236,7 @@ class TestStreaming:
             app.dependency_overrides.clear()
 
     @pytest.mark.asyncio
-    async def test_stream_reply_passes_newest_first_history(self, client, sample_messages, mock_ollama_client):
+    async def test_stream_reply_passes_newest_first_history(self, client, sample_messages, mock_ollama_client, mock_semantic_memory):
         # app.ai expects history newest-first and reverses it for the model;
         # the routes must not pre-reverse it.
         captured = {}
@@ -261,7 +261,7 @@ class TestStreaming:
         assert ids == sorted(ids, reverse=True)
 
     @pytest.mark.asyncio
-    async def test_stream_reply_ollama_failure_saves_nothing(self, client, sample_messages, mock_ollama_client, db_session):
+    async def test_stream_reply_ollama_failure_saves_nothing(self, client, sample_messages, mock_ollama_client, db_session, mock_semantic_memory):
         from app.ai import OllamaError, get_ollama_client
         from app.main import app
 
@@ -285,7 +285,7 @@ class TestStreaming:
         assert saved == []
 
     @pytest.mark.asyncio
-    async def test_stream_reply_empty_response_saves_nothing(self, client, sample_messages, mock_ollama_client, db_session):
+    async def test_stream_reply_empty_response_saves_nothing(self, client, sample_messages, mock_ollama_client, db_session, mock_semantic_memory):
         from app.ai import get_ollama_client
         from app.main import app
 
@@ -327,7 +327,7 @@ class TestRetry:
     """Tests for retry endpoint."""
 
     @pytest.mark.asyncio
-    async def test_retry_message(self, client, sample_messages, mock_ollama_client):
+    async def test_retry_message(self, client, sample_messages, mock_ollama_client, mock_semantic_memory):
         from app.ai import get_ollama_client
         from app.main import app
 
@@ -349,7 +349,7 @@ class TestRetry:
             app.dependency_overrides.clear()
 
     @pytest.mark.asyncio
-    async def test_retry_ollama_failure_returns_502_and_saves_nothing(self, client, sample_messages, mock_ollama_client, db_session):
+    async def test_retry_ollama_failure_returns_502_and_saves_nothing(self, client, sample_messages, mock_ollama_client, db_session, mock_semantic_memory):
         from app.ai import OllamaError, get_ollama_client
         from app.main import app
 
@@ -374,7 +374,7 @@ class TestRetry:
         assert saved == []
 
     @pytest.mark.asyncio
-    async def test_retry_passes_newest_first_history(self, client, sample_messages, mock_ollama_client):
+    async def test_retry_passes_newest_first_history(self, client, sample_messages, mock_ollama_client, mock_semantic_memory):
         captured = {}
 
         async def mock_stream(history, themes, model=None):

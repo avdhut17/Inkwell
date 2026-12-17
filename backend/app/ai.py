@@ -3,6 +3,7 @@ import logging
 import ollama
 from app.config import get_settings
 from app.models import Message, THEME_LABELS
+from app.safety import get_safety_validator
 
 logger = logging.getLogger(__name__)
 
@@ -30,11 +31,6 @@ Guidelines:
 - Speak as a thoughtful listener, not an assistant."""
 
 
-CRISIS_KEYWORDS = [
-    "suicide", "kill myself", "end my life", "want to die", "don't want to live",
-    "self-harm", "hurt myself", "cutting", "overdose", "no reason to live"
-]
-
 CRISIS_RESOURCES = (
     "\n\nIf you're in crisis, please reach out:\n"
     "• KIRAN Mental Health Helpline (Govt. of India): 1800-599-0019 (24/7)\n"
@@ -54,6 +50,7 @@ class OllamaClient:
         # Default to the configured model; callers that support a user-chosen
         # model pass it explicitly (keeps this class off the database).
         self._model = model or self.settings.ollama_model
+        self._safety = get_safety_validator()
 
     @property
     def model(self) -> str:
@@ -103,10 +100,10 @@ class OllamaClient:
 
         return messages
 
-    def _check_crisis(self, content: str) -> bool:
-        """Check if content contains crisis indicators."""
-        content_lower = content.lower()
-        return any(kw in content_lower for kw in CRISIS_KEYWORDS)
+    async def _check_crisis(self, content: str) -> bool:
+        """Check if content indicates crisis/self-harm intent using semantic validation."""
+        is_crisis, _ = await self._safety.check_crisis(content)
+        return is_crisis
 
     async def stream_reply(
         self,
@@ -146,7 +143,7 @@ class OllamaClient:
             user_text = " ".join(
                 m.get("content", "") for m in messages if m.get("role") == "user"
             )
-            if self._check_crisis(full_response) or self._check_crisis(user_text):
+            if await self._check_crisis(full_response) or await self._check_crisis(user_text):
                 yield CRISIS_RESOURCES
 
         except ollama.ResponseError as e:

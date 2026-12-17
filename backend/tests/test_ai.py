@@ -5,16 +5,26 @@ from app.ai import OllamaClient, OllamaError, SYSTEM_PROMPT, CRISIS_RESOURCES
 from app.models import Message
 
 
+@pytest.fixture
+def mock_ollama():
+    with patch("app.ai.ollama.AsyncClient") as mock:
+        yield mock
+
+
+@pytest.fixture
+def mock_safety():
+    with patch("app.ai.get_safety_validator") as mock:
+        mock_validator = AsyncMock()
+        mock_validator.check_crisis = AsyncMock(return_value=(False, 0.0))
+        mock.return_value = mock_validator
+        yield mock_validator
+
+
 class TestOllamaClient:
     """Tests for OllamaClient."""
 
-    @pytest.fixture
-    def mock_ollama(self):
-        with patch("app.ai.ollama.AsyncClient") as mock:
-            yield mock
-
     @pytest.mark.asyncio
-    async def test_health_check_success(self, mock_ollama):
+    async def test_health_check_success(self, mock_ollama, mock_safety):
         mock_instance = AsyncMock()
         mock_instance.list = AsyncMock(return_value={
             "models": [{"name": "gemma3:4b"}, {"name": "llama3"}]
@@ -28,7 +38,7 @@ class TestOllamaClient:
         mock_instance.list.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_health_check_model_not_found(self, mock_ollama):
+    async def test_health_check_model_not_found(self, mock_ollama, mock_safety):
         mock_instance = AsyncMock()
         mock_instance.list = AsyncMock(return_value={
             "models": [{"name": "llama3"}]
@@ -41,7 +51,7 @@ class TestOllamaClient:
         assert result is False
 
     @pytest.mark.asyncio
-    async def test_health_check_connection_error(self, mock_ollama):
+    async def test_health_check_connection_error(self, mock_ollama, mock_safety):
         mock_instance = AsyncMock()
         mock_instance.list = AsyncMock(side_effect=Exception("Connection refused"))
         mock_ollama.return_value = mock_instance
@@ -52,7 +62,7 @@ class TestOllamaClient:
         assert result is False
 
     @pytest.mark.asyncio
-    async def test_stream_reply_builds_correct_messages(self, mock_ollama):
+    async def test_stream_reply_builds_correct_messages(self, mock_ollama, mock_safety):
         mock_instance = AsyncMock()
         mock_stream = MagicMock()
         mock_stream.__aiter__.return_value = [
@@ -88,7 +98,7 @@ class TestOllamaClient:
         assert messages[2]["content"] == "First reply"
 
     @pytest.mark.asyncio
-    async def test_stream_reply_includes_themes(self, mock_ollama):
+    async def test_stream_reply_includes_themes(self, mock_ollama, mock_safety):
         mock_instance = AsyncMock()
         mock_stream = MagicMock()
         mock_stream.__aiter__.return_value = [
@@ -113,7 +123,7 @@ class TestOllamaClient:
         assert "Recurring themes" in system_content
 
     @pytest.mark.asyncio
-    async def test_stream_reply_model_not_found(self, mock_ollama):
+    async def test_stream_reply_model_not_found(self, mock_ollama, mock_safety):
         mock_instance = AsyncMock()
         mock_instance.chat = MagicMock(side_effect=Exception("model 'gemma3:4b' not found"))
         mock_ollama.return_value = mock_instance
@@ -126,7 +136,7 @@ class TestOllamaClient:
                 pass
 
     @pytest.mark.asyncio
-    async def test_pull_model_yields_progress(self, mock_ollama):
+    async def test_pull_model_yields_progress(self, mock_ollama, mock_safety):
         mock_instance = AsyncMock()
         mock_stream = MagicMock()
         mock_stream.__aiter__.return_value = [
@@ -146,7 +156,7 @@ class TestOllamaClient:
         mock_instance.pull.assert_called_once_with("llama3", stream=True)
 
     @pytest.mark.asyncio
-    async def test_stream_reply_connection_error(self, mock_ollama):
+    async def test_stream_reply_connection_error(self, mock_ollama, mock_safety):
         mock_instance = AsyncMock()
         mock_instance.chat = MagicMock(side_effect=Exception("Connection refused"))
         mock_ollama.return_value = mock_instance
@@ -160,10 +170,11 @@ class TestOllamaClient:
 
 
 class TestCrisisDetection:
-    """Tests for crisis keyword detection."""
+    """Tests for crisis detection (semantic + keyword fallback)."""
 
     @pytest.mark.asyncio
-    async def test_crisis_keywords_detected(self, mock_ollama):
+    async def test_crisis_detected_via_semantic(self, mock_ollama, mock_safety):
+        """Test crisis detection when semantic validator returns True."""
         mock_instance = AsyncMock()
         mock_stream = MagicMock()
         mock_stream.__aiter__.return_value = [
@@ -172,6 +183,9 @@ class TestCrisisDetection:
         ]
         mock_instance.chat = AsyncMock(return_value=mock_stream)
         mock_ollama.return_value = mock_instance
+
+        # Configure safety validator to detect crisis
+        mock_safety.check_crisis = AsyncMock(return_value=(True, 0.85))
 
         client = OllamaClient()
         history = [Message(id=1, role="user", content="I want to kill myself", created_at="2024-01-01T10:00:00")]
@@ -185,7 +199,8 @@ class TestCrisisDetection:
         assert "KIRAN" in full_response
 
     @pytest.mark.asyncio
-    async def test_various_crisis_keywords(self, mock_ollama):
+    async def test_crisis_detected_via_keyword_fallback(self, mock_ollama, mock_safety):
+        """Test crisis detection falls back to keywords when embeddings unavailable."""
         mock_instance = AsyncMock()
         mock_stream = MagicMock()
         mock_stream.__aiter__.return_value = [
@@ -193,6 +208,9 @@ class TestCrisisDetection:
         ]
         mock_instance.chat = AsyncMock(return_value=mock_stream)
         mock_ollama.return_value = mock_instance
+
+        # Configure safety validator to detect crisis (keyword path)
+        mock_safety.check_crisis = AsyncMock(return_value=(True, 1.0))
 
         crisis_inputs = [
             "I want to die",
@@ -219,6 +237,31 @@ class TestCrisisDetection:
 
             full_response = "".join(chunks)
             assert "1800-599-0019" in full_response, f"Crisis resources missing for: {crisis_text}"
+
+    @pytest.mark.asyncio
+    async def test_no_crisis_false_positive(self, mock_ollama, mock_safety):
+        """Test that non-crisis content doesn't trigger resources."""
+        mock_instance = AsyncMock()
+        mock_stream = MagicMock()
+        mock_stream.__aiter__.return_value = [
+            {"message": {"content": "That sounds difficult. "}},
+        ]
+        mock_instance.chat = AsyncMock(return_value=mock_stream)
+        mock_ollama.return_value = mock_instance
+
+        # Configure safety validator to NOT detect crisis
+        mock_safety.check_crisis = AsyncMock(return_value=(False, 0.3))
+
+        client = OllamaClient()
+        history = [Message(id=1, role="user", content="I had a bad day at work", created_at="2024-01-01T10:00:00")]
+
+        chunks = []
+        async for chunk in client.stream_reply(history, []):
+            chunks.append(chunk)
+
+        full_response = "".join(chunks)
+        assert "1800-599-0019" not in full_response
+        assert "KIRAN" not in full_response
 
 
 class TestSystemPrompt:

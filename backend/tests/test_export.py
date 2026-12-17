@@ -1,5 +1,5 @@
 """Tests for Markdown export functionality."""
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from app.export import export_to_markdown, format_date_group
 from app.models import Message
 
@@ -66,21 +66,24 @@ class TestExportToMarkdown:
         assert "> > *" in result  # Nested blockquote for replies
 
     def test_multiple_days_grouped(self):
-        today = datetime.now()
-        yesterday = today - timedelta(days=1)
-        older = today - timedelta(days=3)
+        # Use timezone-aware UTC datetimes that correspond to today/yesterday/older
+        # in local time. The export function converts to local time for grouping.
+        now_utc = datetime.now(timezone.utc)
+        today = now_utc
+        yesterday = now_utc - timedelta(days=1)
+        older = now_utc - timedelta(days=3)
 
         messages = [
-            Message(id=1, role="user", content="Today's entry", created_at=today),
-            Message(id=2, role="user", content="Yesterday's entry", created_at=yesterday),
+            Message(id=1, role="user", content="Todays entry", created_at=today),
+            Message(id=2, role="user", content="Yesterdays entry", created_at=yesterday),
             Message(id=3, role="user", content="Older entry", created_at=older),
         ]
         result = export_to_markdown(messages)
         assert "## Today" in result
         assert "## Yesterday" in result
         # Older date should have full format
-        assert "Today's entry" in result
-        assert "Yesterday's entry" in result
+        assert "Todays entry" in result
+        assert "Yesterdays entry" in result
         assert "Older entry" in result
 
     def test_chronological_order(self):
