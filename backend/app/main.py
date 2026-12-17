@@ -5,7 +5,7 @@ import time
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Optional
+from typing import Optional, AsyncGenerator
 from fastapi import FastAPI, Request, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -13,14 +13,15 @@ from fastapi.templating import Jinja2Templates
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
-from sqlmodel import Session, select, delete
+from sqlmodel import select, delete
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 from sse_starlette.sse import EventSourceResponse
 
 from app.config import get_settings, Settings
 from app.settings_service import get_effective_model, set_effective_model
-from app.database import init_db, engine
-from app.models import Message, MessageCreate, MessageRead, MessageUpdate, Theme, Setting
+from app.database import init_db, AsyncSessionLocal
+from app.models import Message, MessageCreate, MessageRead, MessageUpdate, Theme, Setting, Feedback, FeedbackCreate
 from app.ai import OllamaClient, OllamaError, get_ollama_client
 from pydantic import BaseModel
 from app.memory import detect_themes, get_theme_keywords_for_prompt
@@ -97,7 +98,7 @@ async def lifespan(_: FastAPI):
     with 500, because SQLite happily accepts queries against missing tables
     only after create_all has run.
     """
-    init_db()
+    await init_db()
     yield
 
 
@@ -154,13 +155,14 @@ def _roman(num: int) -> str:
 templates.env.filters["roman"] = _roman
 
 
-# Dependency for database session
-def get_db():
-    with Session(engine) as session:
+# Dependency for database session (can be overridden in tests)
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
+    """Get async database session. Overridden in tests with sync session."""
+    async with AsyncSessionLocal() as session:
         yield session
 
 
-def _save_reply(db: Session, message_id: int, content: str) -> Message:
+async def _save_reply(db: AsyncSession, message_id: int, content: str) -> Message:
     """Persist an assistant reply for a user message.
 
     The unique index on reply_to_id is the real guard against two concurrent
@@ -173,11 +175,11 @@ def _save_reply(db: Session, message_id: int, content: str) -> Message:
     )
     db.add(ai_msg)
     try:
-        db.commit()
+        await db.commit()
     except IntegrityError:
-        db.rollback()
+        await db.rollback()
         raise HTTPException(409, "Message already has a reply. Delete it first to retry.")
-    db.refresh(ai_msg)
+    await db.refresh(ai_msg)
     return ai_msg
 
 
@@ -201,7 +203,7 @@ async def list_messages(
     q: Optional[str] = Query(None, description="Search query"),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     """List messages with optional search.
 
@@ -216,7 +218,8 @@ async def list_messages(
         query = query.where(Message.content.ilike(f"%{escaped}%", escape="\\"))
 
     query = query.offset(offset).limit(limit)
-    messages = db.exec(query).all()
+    result = await db.execute(query)
+    messages = result.scalars().all()
 
     # Return in descending order (newest first) for consistent pagination
     return [MessageRead.model_validate(m) for m in messages]
@@ -225,7 +228,7 @@ async def list_messages(
 @app.post("/api/messages", response_model=MessageRead, status_code=201)
 async def create_message(
     message: MessageCreate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     """Create a new message (user entry)."""
     # Assistant messages are created server-side (retry/stream) only;
@@ -241,15 +244,15 @@ async def create_message(
         content=message.content.strip(),
     )
     db.add(db_msg)
-    db.commit()
-    db.refresh(db_msg)
+    await db.commit()
+    await db.refresh(db_msg)
     return MessageRead.model_validate(db_msg)
 
 
 @app.get("/api/messages/{message_id}", response_model=MessageRead)
-async def get_message(message_id: int, db: Session = Depends(get_db)):
+async def get_message(message_id: int, db: AsyncSession = Depends(get_db)):
     """Get a single message by ID."""
-    msg = db.get(Message, message_id)
+    msg = await db.get(Message, message_id)
     if not msg:
         raise HTTPException(404, "Message not found")
     return MessageRead.model_validate(msg)
@@ -259,7 +262,7 @@ async def get_message(message_id: int, db: Session = Depends(get_db)):
 async def update_message(
     message_id: int,
     update: MessageUpdate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     """Update a message (edit entry). Only user messages can be edited.
 
@@ -267,7 +270,7 @@ async def update_message(
     (deleted) because it was generated from the previous version of the entry.
     The user can regenerate a fresh reflection if desired.
     """
-    msg = db.get(Message, message_id)
+    msg = await db.get(Message, message_id)
     if not msg:
         raise HTTPException(404, "Message not found")
 
@@ -279,56 +282,59 @@ async def update_message(
 
     # Invalidate (delete) any existing AI reply linked to this entry
     # because the reflection is now stale relative to the updated content
-    existing_reply = db.exec(
+    result = await db.execute(
         select(Message).where(Message.reply_to_id == message_id)
-    ).first()
+    )
+    existing_reply = result.scalars().first()
     if existing_reply:
-        db.delete(existing_reply)
+        await db.delete(existing_reply)
 
     msg.content = update.content.strip()
     db.add(msg)
-    db.commit()
-    db.refresh(msg)
+    await db.commit()
+    await db.refresh(msg)
     return MessageRead.model_validate(msg)
 
 
 @app.delete("/api/messages/{message_id}", status_code=204)
-async def delete_message(message_id: int, db: Session = Depends(get_db)):
+async def delete_message(message_id: int, db: AsyncSession = Depends(get_db)):
     """Delete a message and its replies."""
-    msg = db.get(Message, message_id)
+    msg = await db.get(Message, message_id)
     if not msg:
         raise HTTPException(404, "Message not found")
 
     # Delete replies first (cascade)
-    db.exec(delete(Message).where(Message.reply_to_id == message_id))
-    db.delete(msg)
-    db.commit()
+    await db.execute(delete(Message).where(Message.reply_to_id == message_id))
+    await db.delete(msg)
+    await db.commit()
 
 
 @app.post("/api/messages/{message_id}/retry", response_model=MessageRead, status_code=201)
-async def retry_message(message_id: int, db: Session = Depends(get_db), client: OllamaClient = Depends(get_ollama_client)):
+async def retry_message(message_id: int, db: AsyncSession = Depends(get_db), client: OllamaClient = Depends(get_ollama_client)):
     """Retry generating a reply for a user message."""
-    user_msg = db.get(Message, message_id)
+    user_msg = await db.get(Message, message_id)
     if not user_msg:
         raise HTTPException(404, "Message not found")
     if user_msg.role != "user":
         raise HTTPException(400, "Can only retry user messages")
 
     # Check if already has a reply
-    existing_reply = db.exec(
+    result = await db.execute(
         select(Message).where(Message.reply_to_id == message_id)
-    ).first()
+    )
+    existing_reply = result.scalars().first()
     if existing_reply:
         raise HTTPException(409, "Message already has a reply. Delete it first to retry.")
 
     # Get recent history for context (newest first - _build_messages reverses
     # it into chronological order for the model)
-    history = db.exec(
+    result = await db.execute(
         select(Message)
         .where(Message.id <= message_id)
         .order_by(Message.created_at.desc())
         .limit(settings.max_history_messages)
-    ).all()
+    )
+    history = result.scalars().all()
 
     # Find semantically relevant past entries for context
     semantic_memory = get_semantic_memory()
@@ -338,7 +344,7 @@ async def retry_message(message_id: int, db: Session = Depends(get_db), client: 
     # Build enhanced history with relevant past entries
     relevant_msgs = []
     for msg_id, score in relevant:
-        msg = db.get(Message, msg_id)
+        msg = await db.get(Message, msg_id)
         if msg and msg.role == "user":
             relevant_msgs.append(msg)
 
@@ -353,7 +359,8 @@ async def retry_message(message_id: int, db: Session = Depends(get_db), client: 
     combined_history = history + relevant_msgs
 
     # Detect themes
-    all_user_msgs = db.exec(select(Message).where(Message.role == "user")).all()
+    result = await db.execute(select(Message).where(Message.role == "user"))
+    all_user_msgs = result.scalars().all()
     themes = detect_themes(all_user_msgs)
     theme_keywords = get_theme_keywords_for_prompt(themes)
 
@@ -371,7 +378,7 @@ async def retry_message(message_id: int, db: Session = Depends(get_db), client: 
         raise HTTPException(502, "The model returned an empty reply. Please try again.")
 
     # Save AI reply
-    ai_msg = _save_reply(db, message_id, collected)
+    ai_msg = await _save_reply(db, message_id, collected)
 
     # Index the new user message for future semantic retrieval
     await semantic_memory.index_message(user_msg)
@@ -380,28 +387,30 @@ async def retry_message(message_id: int, db: Session = Depends(get_db), client: 
 
 
 @app.post("/api/messages/{message_id}/stream")
-async def stream_reply(message_id: int, db: Session = Depends(get_db), client: OllamaClient = Depends(get_ollama_client)):
+async def stream_reply(message_id: int, db: AsyncSession = Depends(get_db), client: OllamaClient = Depends(get_ollama_client)):
     """Stream AI reply for a user message (SSE)."""
-    user_msg = db.get(Message, message_id)
+    user_msg = await db.get(Message, message_id)
     if not user_msg:
         raise HTTPException(404, "Message not found")
     if user_msg.role != "user":
         raise HTTPException(400, "Can only stream for user messages")
 
     # Check if already has a reply
-    existing_reply = db.exec(
+    result = await db.execute(
         select(Message).where(Message.reply_to_id == message_id)
-    ).first()
+    )
+    existing_reply = result.first()
     if existing_reply:
         raise HTTPException(409, "Message already has a reply")
 
     # Get recent history (newest first - _build_messages reverses it for the model)
-    history = db.exec(
+    result = await db.execute(
         select(Message)
         .where(Message.id <= message_id)
         .order_by(Message.created_at.desc())
         .limit(settings.max_history_messages)
-    ).all()
+    )
+    history = result.scalars().all()
 
     # Find semantically relevant past entries for context
     semantic_memory = get_semantic_memory()
@@ -411,7 +420,7 @@ async def stream_reply(message_id: int, db: Session = Depends(get_db), client: O
     # Build enhanced history with relevant past entries
     relevant_msgs = []
     for msg_id, score in relevant:
-        msg = db.get(Message, msg_id)
+        msg = await db.get(Message, msg_id)
         if msg and msg.role == "user":
             relevant_msgs.append(msg)
 
@@ -426,7 +435,8 @@ async def stream_reply(message_id: int, db: Session = Depends(get_db), client: O
     combined_history = history + relevant_msgs
 
     # Detect themes
-    all_user_msgs = db.exec(select(Message).where(Message.role == "user")).all()
+    result = await db.execute(select(Message).where(Message.role == "user"))
+    all_user_msgs = result.scalars().all()
     themes = detect_themes(all_user_msgs)
     theme_keywords = get_theme_keywords_for_prompt(themes)
 
@@ -455,7 +465,7 @@ async def stream_reply(message_id: int, db: Session = Depends(get_db), client: O
         # entry) loses the race here; the client reloads and picks up the
         # saved copy, so just end the stream cleanly.
         try:
-            _save_reply(db, message_id, full_response)
+            await _save_reply(db, message_id, full_response)
         except HTTPException:
             logger.info("Reply for message %d already exists; skipping save", message_id)
         except Exception:
@@ -472,17 +482,19 @@ async def stream_reply(message_id: int, db: Session = Depends(get_db), client: O
 
 
 @app.get("/api/themes", response_model=list[Theme])
-async def get_themes(db: Session = Depends(get_db)):
+async def get_themes(db: AsyncSession = Depends(get_db)):
     """Get detected recurring themes."""
-    user_msgs = db.exec(select(Message).where(Message.role == "user")).all()
+    result = await db.execute(select(Message).where(Message.role == "user"))
+    user_msgs = result.scalars().all()
     themes = detect_themes(user_msgs)
     return [Theme(**t) for t in themes]
 
 
 @app.get("/api/export")
-async def export_journal(db: Session = Depends(get_db)):
+async def export_journal(db: AsyncSession = Depends(get_db)):
     """Export journal as Markdown file."""
-    messages = db.exec(select(Message).order_by(Message.created_at)).all()
+    result = await db.execute(select(Message).order_by(Message.created_at))
+    messages = result.scalars().all()
     markdown = export_to_markdown(messages)
 
     return Response(
@@ -492,6 +504,22 @@ async def export_journal(db: Session = Depends(get_db)):
             "Content-Disposition": f'attachment; filename="inkwell-journal-{datetime.now().strftime("%Y-%m-%d")}.md"'
         },
     )
+
+
+@app.post("/api/feedback", status_code=201)
+async def create_feedback(feedback: FeedbackCreate, db: AsyncSession = Depends(get_db)):
+    """Submit feedback (👍/👎) on an AI reflection."""
+    # Verify the message exists and is an assistant message
+    msg = await db.get(Message, feedback.message_id)
+    if not msg:
+        raise HTTPException(404, "Message not found")
+    if msg.role != "assistant":
+        raise HTTPException(400, "Feedback can only be given on AI reflections")
+
+    fb = Feedback(message_id=feedback.message_id, helpful=feedback.helpful)
+    db.add(fb)
+    await db.commit()
+    return {"ok": True}
 
 
 # ==================== Frontend Routes ====================

@@ -143,23 +143,25 @@ class TestMessages:
         response = client.get(f"/api/messages/{msg_id}")
         assert response.status_code == 404
 
-    def test_delete_message_cascades_replies(self, client, db_session: Session):
+    @pytest.mark.asyncio
+    async def test_delete_message_cascades_replies(self, client, db_session):
         # Create user message with reply
         user_msg = Message(role="user", content="Parent")
         db_session.add(user_msg)
-        db_session.commit()
-        db_session.refresh(user_msg)
+        await db_session.commit()
+        await db_session.refresh(user_msg)
 
         reply_msg = Message(role="assistant", content="Reply", reply_to_id=user_msg.id)
         db_session.add(reply_msg)
-        db_session.commit()
+        await db_session.commit()
 
         # Delete parent
         response = client.delete(f"/api/messages/{user_msg.id}")
         assert response.status_code == 204
 
         # Verify both deleted
-        remaining = db_session.exec(select(Message)).all()
+        result = await db_session.execute(select(Message))
+        remaining = result.scalars().all()
         assert len(remaining) == 0
 
     def test_delete_message_not_found(self, client):
@@ -279,9 +281,10 @@ class TestStreaming:
         finally:
             app.dependency_overrides.clear()
 
-        saved = db_session.exec(
+        result = await db_session.execute(
             select(Message).where(Message.reply_to_id == target.id)
-        ).all()
+        )
+        saved = result.scalars().all()
         assert saved == []
 
     @pytest.mark.asyncio
@@ -303,9 +306,10 @@ class TestStreaming:
         finally:
             app.dependency_overrides.clear()
 
-        saved = db_session.exec(
+        result = await db_session.execute(
             select(Message).where(Message.reply_to_id == target.id)
-        ).all()
+        )
+        saved = result.scalars().all()
         assert saved == []
 
     def test_stream_reply_not_found(self, client):
@@ -368,9 +372,10 @@ class TestRetry:
         finally:
             app.dependency_overrides.clear()
 
-        saved = db_session.exec(
+        result = await db_session.execute(
             select(Message).where(Message.reply_to_id == target.id)
-        ).all()
+        )
+        saved = result.scalars().all()
         assert saved == []
 
     @pytest.mark.asyncio

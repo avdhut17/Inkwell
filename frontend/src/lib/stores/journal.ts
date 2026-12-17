@@ -260,3 +260,18 @@ export function initTheme() {
     }
   }
 }
+
+// ==================== Feedback ====================
+export const feedbackStore = writable<Map<number, boolean>>(new Map());
+
+export async function submitFeedback(messageId: number, helpful: boolean) {
+  await apiRequest('/feedback', {
+    method: 'POST',
+    body: JSON.stringify({ message_id: messageId, helpful }),
+  });
+  feedbackStore.update(m => new Map(m).set(messageId, helpful));
+}
+
+export function getFeedback(messageId: number): boolean | undefined {
+  return get(feedbackStore).get(messageId);
+}

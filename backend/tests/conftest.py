@@ -4,7 +4,9 @@ os.environ["TESTING"] = "1"
 
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from sqlmodel import SQLModel, Session, create_engine
+from sqlmodel import SQLModel
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, AsyncEngine
+from sqlalchemy.orm import sessionmaker
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -14,32 +16,34 @@ from app.ai import OllamaClient
 
 
 @pytest.fixture(scope="function")
-def test_engine():
-    """Create a fresh in-memory database for each test (API code commits,
-    so a shared session-scoped engine would leak rows between tests)."""
-    engine = create_engine("sqlite:///:memory:", echo=False, connect_args={"check_same_thread": False})
-    SQLModel.metadata.create_all(engine)
+def test_engine() -> AsyncEngine:
+    """Create a fresh in-memory async database for each test."""
+    # Use sqlite+aiosqlite for async
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        echo=False,
+        connect_args={"check_same_thread": False},
+    )
     return engine
 
 
 @pytest.fixture
-def db_session(test_engine):
-    """Create a fresh database session for each test."""
-    connection = test_engine.connect()
-    transaction = connection.begin()
-    session = Session(bind=connection)
-
-    yield session
-
-    session.close()
-    transaction.rollback()
-    connection.close()
+async def db_session(test_engine):
+    """Create a fresh async database session for each test."""
+    async with test_engine.begin() as conn:
+        await conn.run_sync(SQLModel.metadata.create_all)
+    
+    async_session_maker = sessionmaker(
+        test_engine, class_=AsyncSession, expire_on_commit=False
+    )
+    async with async_session_maker() as session:
+        yield session
 
 
 @pytest.fixture
 def client(db_session):
     """Create test client with overridden database session."""
-    def override_get_db():
+    async def override_get_db():
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
@@ -77,7 +81,7 @@ def mock_semantic_memory():
 
 
 @pytest.fixture
-def sample_messages(db_session):
+async def sample_messages(db_session):
     """Create sample messages for testing."""
     messages = [
         Message(role="user", content="I've been feeling overwhelmed at work lately."),
@@ -87,9 +91,9 @@ def sample_messages(db_session):
     ]
     for msg in messages:
         db_session.add(msg)
-    db_session.commit()
+    await db_session.commit()
     for msg in messages:
-        db_session.refresh(msg)
+        await db_session.refresh(msg)
     return messages
 
 

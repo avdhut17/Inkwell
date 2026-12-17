@@ -123,3 +123,22 @@ class Setting(SQLModel, table=True):
     updated_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc)
     )
+
+
+class Feedback(SQLModel, table=True):
+    """User feedback on AI reflections (👍/👎)."""
+
+    __tablename__ = "feedback"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    message_id: int = Field(foreign_key="message.id", index=True)
+    helpful: bool  # True = 👍, False = 👎
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc), index=True
+    )
+
+
+class FeedbackCreate(SQLModel):
+    """Schema for submitting feedback on a reflection."""
+    message_id: int
+    helpful: bool

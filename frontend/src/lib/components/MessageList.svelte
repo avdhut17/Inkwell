@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { messagesStore, userMessagesStore, formatDateGroup, formatTime, type Message, retryReply, openEdit, openDelete, streamingStore } from '$lib/stores/journal.js';
+  import { messagesStore, userMessagesStore, formatDateGroup, formatTime, type Message, retryReply, openEdit, openDelete, streamingStore, submitFeedback, getFeedback } from '$lib/stores/journal.js';
   // Helper functions available in template
   function getReplies(messageId: number) {
     return $messagesStore.filter(m => m.reply_to_id === messageId && m.role === 'assistant');
@@ -104,6 +104,28 @@
             {/if}
           </div>
           <p class="text-xs text-muted mt-1 ml-6 font-ui">Reflection from a local model. It can be wrong.</p>
+          <div class="flex items-center gap-2 mt-2 ml-6">
+            <button
+              type="button"
+              class="btn-ghost p-2 min-h-[40px] min-w-[40px] text-sm"
+              on:click={() => submitFeedback(reply.id, true)}
+              aria-label="This reflection was helpful"
+              title="Helpful"
+              class:active={getFeedback(reply.id) === true}
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
+            </button>
+            <button
+              type="button"
+              class="btn-ghost p-2 min-h-[40px] min-w-[40px] text-sm"
+              on:click={() => submitFeedback(reply.id, false)}
+              aria-label="This reflection was not helpful"
+              title="Not helpful"
+              class:active={getFeedback(reply.id) === false}
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 14h4.764a2 2 0 001.789-2.894l3.5-7A2 2 0 0015.263 3h-4.017c-.163 0-.326-.02-.485-.06L7 4m7 10v15a2 2 0 01-2 2h-.095c-.5 0-.905-.405-.905-.905 0-.714.211-1.412.608-2.006L7 13V4m7 10h2M7 4H5a2 2 0 00-2 2v6a2 2 0 002 2h2.5"/></svg>
+            </button>
+          </div>
         </div>
         {/each}
       </article>
